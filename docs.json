@@ -94,7 +94,9 @@
                   "en/developer/api/groups",
                   "en/developer/api/servers",
                   "en/developer/api/persistent-servers",
+                  "en/developer/api/blueprints",
                   "en/developer/api/players",
+                  "en/developer/api/audiences",
                   "en/developer/api/events"
                 ]
               },
@@ -103,7 +105,8 @@
                 "pages": [
                   "en/developer/guides/player-transfer",
                   "en/developer/guides/server-management",
-                  "en/developer/guides/event-handling"
+                  "en/developer/guides/event-handling",
+                  "en/developer/guides/testing"
                 ]
               },
               {

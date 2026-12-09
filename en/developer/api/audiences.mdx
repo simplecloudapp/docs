@@ -1,0 +1,35 @@
+---
+title: "Audiences API"
+description: "Send messages, titles, sounds, and boss bars to players anywhere in your network"
+---
+
+## Send to players
+
+`api.audience()` returns Adventure audiences for players on other servers. You use them like any local Adventure `Audience`. The examples use the shared `CloudApi` client created in [Installation](/en/developer/installation).
+
+```java
+Audience lobby = api.audience().group("lobby");
+
+lobby.sendMessage(Component.text("The event starts in 5 minutes!"));
+lobby.showTitle(Title.title(Component.text("Event"), Component.text("starts soon")));
+lobby.playSound(Sound.sound(Key.key("entity.experience_orb.pickup"), Sound.Source.MASTER, 1f, 1f));
+```
+
+| Method | Reaches |
+| --- | --- |
+| `player(UUID)` | One player, on whatever server they are |
+| `server(String)`, `server(Server)` | Every player on one server, by server ID |
+| `group(String)`, `group(Group)` | Every player on the servers of a group, by group name |
+| `persistentServer(String)`, `persistentServer(PersistentServer)` | Every player on a persistent server, by name |
+
+Audiences support chat messages, action bars, titles, sounds, boss bars, books, and the player list header and footer. Changes to a boss bar you showed, such as its progress, reach the players too.
+
+<Note>
+  An audience only reaches players on servers with `simplecloud-api` that support Adventure: Paper, Folia, Minestom, and Fabric and NeoForge with Adventure Platform. See [Feature requirements](/en/developer/installation#feature-requirements).
+</Note>
+
+## Delivery
+
+Sending is fire and forget, like Adventure on a single server. The call returns immediately and doesn't fail when no player receives the content, for example because the group has no servers or the player is offline.
+
+Create an audience when you need it. It's cheap and doesn't hold a connection, and it reaches the players who are on the target at the moment you send.
