@@ -201,7 +201,9 @@
                   "de/developer/api/groups",
                   "de/developer/api/servers",
                   "de/developer/api/persistent-servers",
+                  "de/developer/api/blueprints",
                   "de/developer/api/players",
+                  "de/developer/api/audiences",
                   "de/developer/api/events"
                 ]
               },
@@ -210,8 +212,13 @@
                 "pages": [
                   "de/developer/guides/player-transfer",
                   "de/developer/guides/server-management",
-                  "de/developer/guides/event-handling"
+                  "de/developer/guides/event-handling",
+                  "de/developer/guides/testing"
                 ]
+              },
+              {
+                "group": "Go SDK",
+                "pages": ["de/developer/go-sdk/overview"]
               }
             ]
           }

@@ -1,0 +1,108 @@
+---
+title: "Overview"
+description: "Dein Netzwerk aus Go-Microservices, Monitoring und CI-Skripten verwalten"
+---
+
+## Wann du es nutzt
+
+Nutze das Go SDK für Code, der außerhalb deiner Minecraft-Server läuft, zum Beispiel Microservices, Monitoring oder CI-Skripte. Es deckt Gruppen, Server, persistente Server, Blueprints, Spieler, Events und Audiences ab. Plugins und Mods auf deinen Servern nutzen die [Java Cloud API](/de/developer/installation).
+
+## Installation
+
+```sh
+go get github.com/simplecloudapp/cloud-api/go
+```
+
+Das SDK braucht Go 1.26 oder neuer.
+
+## Client erstellen
+
+`NewClientFromEnv` liest die Zugangsdaten deines Netzwerks aus Umgebungsvariablen:
+
+| Variable | Standard |
+| --- | --- |
+| `SIMPLECLOUD_NETWORK_ID` | `default` |
+| `SIMPLECLOUD_NETWORK_SECRET` | Leer |
+| `SIMPLECLOUD_CONTROLLER_URL` | `https://controller.simplecloud.app` |
+| `SIMPLECLOUD_NATS_URL` | `wss://nats.simplecloud.app:443` |
+
+```go
+client, err := simplecloud.NewClientFromEnv()
+if err != nil {
+	log.Fatal(err)
+}
+defer client.Close()
+```
+
+Um den Client im Code zu konfigurieren, übergibst du `simplecloud.Options` an `NewClient`. Leere Felder fallen auf die Umgebungsvariablen zurück.
+
+## Beispiel
+
+Dieses Programm meldet abgestürzte Server und kündigt neue Server bei den Spielern in der Lobby an:
+
+```go main.go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+
+	simplecloud "github.com/simplecloudapp/cloud-api/go"
+)
+
+func main() {
+	client, err := simplecloud.NewClientFromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+
+	groups, err := client.Groups.List(context.Background(), nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Watching %d groups\n", len(groups))
+
+	stopped, err := client.Events.OnServerStopped(func(event *simplecloud.ServerStoppedEvent) {
+		if event.GetCrashed() {
+			fmt.Printf("%s crashed with exit code %d\n", event.GetServerId(), event.GetExitCode())
+		}
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer stopped.Unsubscribe()
+
+	started, err := client.Events.OnServerStarted(func(event *simplecloud.ServerStartedEvent) {
+		client.Audience.Group("lobby").SendMessage(simplecloud.Text("A new server is online!"))
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer started.Unsubscribe()
+
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+	<-ctx.Done()
+}
+```
+
+## Clients
+
+| Feld | Deckt ab |
+| --- | --- |
+| `client.Groups` | Gruppen, Start-Queue, Rolling Restarts und Workflows |
+| `client.Servers` | Server, Commands, Workflows |
+| `client.PersistentServers` | Persistente Server und Workflows |
+| `client.Blueprints` | Blueprints |
+| `client.Players` | Spieler, Sessions, Properties, Connect und Kick |
+| `client.Events` | Alle [Events](/de/developer/api/events) des Netzwerks |
+| `client.Audience` | Nachrichten, Titel, Sounds und Bossbars, wie [Audiences](/de/developer/api/audiences) |
+| `client.Raw` | Jeder Endpoint der REST API, generiert aus der OpenAPI-Spec |
+
+Ein Fehler vom Controller ist ein `*simplecloud.APIError`. `errors.Is(err, simplecloud.ErrNotFound)` ist `true`, wenn ein Lookup nichts gefunden hat.
+
+Die vollständige Referenz findest du auf [pkg.go.dev](https://pkg.go.dev/github.com/simplecloudapp/cloud-api/go).

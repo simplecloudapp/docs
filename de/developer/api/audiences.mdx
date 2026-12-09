@@ -1,0 +1,94 @@
+---
+title: "Audiences API"
+description: "Nachrichten, Titel, Sounds und Bossbars an Spieler im ganzen Netzwerk senden"
+---
+
+## An Spieler senden
+
+`api.audience()` gibt dir Adventure-Audiences für Spieler auf anderen Servern. Du nutzt sie wie jede lokale Adventure-`Audience`. Die Beispiele nutzen den gemeinsamen `CloudApi`-Client aus der [Installation](/de/developer/installation).
+
+```java
+Audience lobby = api.audience().group("lobby");
+
+lobby.sendMessage(Component.text("The event starts in 5 minutes!"));
+lobby.showTitle(Title.title(Component.text("Event"), Component.text("starts soon")));
+lobby.playSound(Sound.sound(Key.key("entity.experience_orb.pickup"), Sound.Source.MASTER, 1f, 1f));
+```
+
+| Methode | Erreicht |
+| --- | --- |
+| `player(UUID)` | Einen Spieler, egal auf welchem Server er ist |
+| `server(String)`, `server(Server)` | Alle Spieler auf einem Server, über die Server-ID |
+| `group(String)`, `group(Group)` | Alle Spieler auf den Servern einer Gruppe, über den Gruppennamen |
+| `persistentServer(String)`, `persistentServer(PersistentServer)` | Alle Spieler auf einem persistenten Server, über den Namen |
+
+Audiences unterstützen Chatnachrichten, Actionbars, Titel, Sounds, Bossbars, Bücher sowie Header und Footer der Tablist. Änderungen an einer angezeigten Bossbar, zum Beispiel am Fortschritt, kommen auch bei den Spielern an.
+
+<Note>
+  Eine Audience erreicht nur Spieler auf Servern mit `simplecloud-api`, die Adventure unterstützen: Paper, Folia, Minestom sowie Fabric und NeoForge mit Adventure Platform. Siehe [Feature-Voraussetzungen](/de/developer/installation#feature-voraussetzungen).
+</Note>
+
+## Beispiele
+
+### Event mit klickbarer Nachricht ankündigen
+
+```java
+api.audience().group("lobby").sendMessage(Component.text("A tournament starts in 5 minutes. ")
+    .append(Component.text("[Join]", NamedTextColor.GREEN)
+        .clickEvent(ClickEvent.runCommand("/tournament join"))
+        .hoverEvent(HoverEvent.showText(Component.text("Click to join")))));
+```
+
+### Countdown mit Bossbar
+
+Behalte die `BossBar` und änder sie. Jeder Spieler, der sie sieht, bekommt das Update.
+
+```java
+Audience lobby = api.audience().group("lobby");
+BossBar countdown = BossBar.bossBar(
+    Component.text("Tournament starts soon"), 1f, BossBar.Color.PURPLE, BossBar.Overlay.PROGRESS);
+
+lobby.showBossBar(countdown);
+countdown.progress(0.5f);
+countdown.name(Component.text("Tournament starts in 1 minute"));
+lobby.hideBossBar(countdown);
+```
+
+### Buch mit den Regeln öffnen
+
+```java
+Book rules = Book.book(
+    Component.text("Rules"),
+    Component.text("Server team"),
+    Component.text("1. Be respectful\n2. No cheating\n3. Have fun"),
+    Component.text("Questions? Ask a team member on Discord."));
+
+api.audience().player(playerId).openBook(rules);
+```
+
+### Titel am Ende einer Runde anzeigen
+
+```java
+Title winner = Title.title(
+    Component.text("Steve wins!", NamedTextColor.GOLD),
+    Component.text("Back to the lobby in 10 seconds"),
+    Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(3), Duration.ofSeconds(1)));
+
+api.audience().server(serverId).showTitle(winner);
+```
+
+### Einen Spieler mit Sound benachrichtigen
+
+```java
+Audience player = api.audience().player(friendId);
+player.sendActionBar(Component.text("Alex is now online"));
+player.playSound(Sound.sound(Key.key("entity.experience_orb.pickup"), Sound.Source.MASTER, 1f, 1f));
+```
+
+### Tablist einer Gruppe setzen
+
+```java
+api.audience().group("lobby").sendPlayerListHeaderAndFooter(
+    Component.text("My Network", NamedTextColor.AQUA),
+    Component.text("play.example.com", NamedTextColor.GRAY));
+```
