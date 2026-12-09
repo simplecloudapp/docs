@@ -1,0 +1,109 @@
+---
+title: 'Test your plugin'
+description: 'Test code that uses the Cloud API against an in-memory SimpleCloud network'
+---
+
+import { DependencySnippet } from "/snippets/DependencySnippet.jsx";
+
+## Add the testing dependency
+
+The `testing` artifact provides `TestCloud`, an in-memory SimpleCloud network for JUnit 5 tests. It implements the same `CloudApi` as a real network, so your code runs unchanged, and it needs no controller, NATS, or Docker.
+
+<DependencySnippet
+  dependencies={[
+    { groupId: "app.simplecloud.api", artifactId: "testing", type: "testImplementation" },
+  ]}
+/>
+
+## Write a test
+
+Annotate the test class with `@CloudTest`. Every test method then gets a fresh `TestCloud` as a parameter, which is closed after the test.
+
+This test checks the `LobbyService` from [Connect players to servers](/en/developer/guides/player-transfer): a player is sent to the emptier lobby, and gets a message when no lobby is available.
+
+```java LobbyServiceTest.java
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import app.simplecloud.api.testing.CloudTest;
+import app.simplecloud.api.testing.TestCloud;
+import app.simplecloud.api.testing.group.TestGroup;
+import app.simplecloud.api.testing.player.TestPlayer;
+import app.simplecloud.api.testing.server.TestServer;
+import net.kyori.adventure.text.Component;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.logging.Logger;
+
+@CloudTest
+class LobbyServiceTest {
+
+    private final Logger logger = Logger.getLogger("test");
+
+    @Test
+    void sendsPlayerToTheEmptierLobby(TestCloud cloud) {
+        TestServer proxy = cloud.createGroup("proxy").startServer();
+        TestGroup lobby = cloud.createGroup("lobby");
+        lobby.startServer().setPlayerCount(10);
+        TestServer emptyLobby = lobby.startServer();
+        TestPlayer steve = cloud.createPlayer("Steve").login(proxy);
+
+        new LobbyService(cloud.api(), logger).sendToLobby(steve.getUniqueId());
+
+        cloud.awaitUntil(() -> emptyLobby.getName().equals(steve.getConnectedServerName()));
+    }
+
+    @Test
+    void tellsThePlayerWhenNoLobbyIsAvailable(TestCloud cloud) {
+        TestServer proxy = cloud.createGroup("proxy").startServer();
+        cloud.createGroup("lobby");
+        TestPlayer steve = cloud.createPlayer("Steve").login(proxy);
+
+        new LobbyService(cloud.api(), logger).sendToLobby(steve.getUniqueId());
+
+        cloud.awaitUntil(() -> !steve.messages().isEmpty());
+        assertEquals(List.of(Component.text("No lobby is available right now.")), steve.messages());
+    }
+}
+```
+
+Pass `cloud.api()` wherever your code expects a `CloudApi`. Use `cloud.awaitUntil` instead of fixed sleeps when your code reacts asynchronously.
+
+## Set up the network
+
+| Method | Creates |
+| --- | --- |
+| `cloud.createGroup("lobby")` | A group with default settings. `createGroup(CreateGroupRequest)` takes a full request |
+| `group.startServer()` | A running server, such as `lobby-1`, in state `AVAILABLE` |
+| `cloud.createPersistentServer("survival").start()` | A persistent server and its running server |
+| `cloud.createBlueprint("paper")` | A Paper blueprint |
+| `cloud.createPlayer("Steve")` | An offline player with the offline-mode UUID of the name |
+
+Change the state of the network the way the real cloud would:
+
+- `server.setState(ServerState.INGAME)`, `setPlayerCount`, `stop()`, and `crash()`
+- `player.login(proxy)`, `join(server)`, and `disconnect()`
+- `setProperty` and `update(...)` on groups, servers, persistent servers, and players
+
+Each change publishes the same events as a real network. `cloud.newApi(server)` creates an API whose `getCurrentServer()` returns that server, for code that runs on a specific server.
+
+## Check the results
+
+Assert on the state of the test cloud after your code ran:
+
+- `player.messages()`, `actionBars()`, and `titles()` return what the player received through `CloudPlayer` or [audiences](/en/developer/api/audiences).
+- `cloud.group("lobby")`, `cloud.server("lobby-1")`, and `cloud.player("Steve")` return the current state.
+- `cloud.track(ServerStartedEvent.class)` records events, so you can assert on them with `single()`, `events()`, or `awaitFirst()`.
+
+## Simulate the controller and failures
+
+```java
+cloud.controller().autoStart(false);
+cloud.network().failNext(GroupApi.class, "requestServerStart");
+cloud.network().delay(Duration.ofMillis(200));
+```
+
+- `cloud.controller()` controls how start requests and scaling behave. With `autoStart(false)`, start requests wait in the queue until `processStartQueue()`. With `scaling(true)`, groups scale after every change.
+- `cloud.network()` makes API calls fail or slow, to test your error handling.
+- `cloud.advanceTime(Duration)` moves the test cloud's clock, for example to let online time pass.
+- `cloud.publish(TestEvents.serverStarted(server))` sends an event without changing any state.

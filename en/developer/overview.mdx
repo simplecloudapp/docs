@@ -7,35 +7,44 @@ description: "Build Minecraft plugins that work with your SimpleCloud network"
 
 <Columns cols={2}>
   <Card title="Install the Cloud API" icon="download" href="/en/developer/installation">
-    Add the dependency and create a client for your plugin.
+    Add the dependency for your platform and create a client.
   </Card>
   <Card title="Groups" icon="layer-group" href="/en/developer/api/groups">
-    Create groups, change their configuration, and request new servers.
+    Create groups, change their configuration, and start or restart servers.
   </Card>
-  <Card title="Running servers" icon="server" href="/en/developer/api/servers">
-    Find, inspect, update, and stop server instances.
+  <Card title="Servers" icon="server" href="/en/developer/api/servers">
+    Find, inspect, update, and stop running servers.
   </Card>
   <Card title="Persistent servers" icon="hard-drive" href="/en/developer/api/persistent-servers">
-    Manage servers that keep their identity across restarts.
+    Manage single servers that keep their files across restarts.
+  </Card>
+  <Card title="Blueprints" icon="file-code" href="/en/developer/api/blueprints">
+    Manage the software and version your servers run.
   </Card>
   <Card title="Players" icon="users" href="/en/developer/api/players">
-    Look up players, send messages, and connect them to servers.
+    Look up players, connect them to servers, and store player data.
+  </Card>
+  <Card title="Audiences" icon="message" href="/en/developer/api/audiences">
+    Send messages, titles, and sounds to players anywhere in your network.
   </Card>
   <Card title="Events" icon="bell" href="/en/developer/api/events">
-    Run code when groups, servers, persistent servers, or blueprints change.
+    Run code when players, servers, groups, or blueprints change.
   </Card>
 </Columns>
 
 ## Build a common workflow
 
 <Columns cols={2}>
-  <Card title="Transfer a player" icon="arrow-right-arrow-left" href="/en/developer/guides/player-transfer">
-    Move an online player to another server and handle the result.
+  <Card title="Connect players to servers" icon="arrow-right-arrow-left" href="/en/developer/guides/player-transfer">
+    Send a player to a server, group, or persistent server and handle the result.
   </Card>
-  <Card title="Manage scaler-provided servers" icon="scale-balanced" href="/en/developer/guides/server-management">
-    Select available capacity without competing with SimpleCloud autoscaling.
+  <Card title="Route players with autoscaling" icon="scale-balanced" href="/en/developer/guides/server-management">
+    Send players to a group without competing with SimpleCloud's scaling.
   </Card>
   <Card title="Handle events safely" icon="bolt" href="/en/developer/guides/event-handling">
     Subscribe to network changes for the lifetime of your plugin.
+  </Card>
+  <Card title="Test your plugin" icon="flask" href="/en/developer/guides/testing">
+    Test your code against an in-memory SimpleCloud network.
   </Card>
 </Columns>
