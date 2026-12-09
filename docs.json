@@ -110,6 +110,10 @@
                 ]
               },
               {
+                "group": "Go SDK",
+                "pages": ["en/developer/go-sdk/overview"]
+              },
+              {
                 "group": "REST API Reference",
                 "openapi": {
                   "source": "https://controller.simplecloud.app/swagger/doc.json",
