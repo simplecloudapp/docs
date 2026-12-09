@@ -76,7 +76,7 @@ api.player().connectTo(playerId, ConnectTarget.groupName("lobby", ServerSelectio
 For a group, SimpleCloud picks one of its `AVAILABLE` servers. Full servers aren't skipped, so check the player count first if that matters. The [routing guide](/en/developer/guides/server-management) shows how.
 
 <Note>
-  `connectTo` needs `simplecloud-api` on the player's proxy. All targets except `registeredServerName` also need [Server Connection](https://dash.simplecloud.app/plugin/install/server-connection) 1.2.0 or newer on the proxy, otherwise the outcome is `SERVER_NOT_REGISTERED`.
+  `connectTo` needs `simplecloud-api` on the player's proxy. All targets except `registeredServerName` also need [Server Connection](https://dash.simplecloud.app/plugin/install/server-connection-plugin) 1.2.0 or newer on the proxy, otherwise the outcome is `SERVER_NOT_REGISTERED`.
 </Note>
 
 | Target | Connects to |
