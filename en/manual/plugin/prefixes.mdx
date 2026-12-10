@@ -27,10 +27,6 @@ Prefixes works with or without SimpleCloud. Only [cross-server sync](#sync-acros
 
   <Step title="Start the server">
     Prefixes creates `config.yml` and `messages.yml` in `plugins/simplecloud-prefixes/`.
-
-    <Check>
-      Join the server. Players with `simplecloud.prefix.group.admin` see the `Admin` prefix in chat, the tab list, and above their head.
-    </Check>
   </Step>
 
   <Step title="Keep your changes">
@@ -241,7 +237,7 @@ sync:
 | `ALL` | Every server in the network. Must be the only entry |
 | A group name | The servers of that group |
 
-Sources only receive. For two groups that share chat, add each group to the other group's `sources`. Vanished players aren't shared, see [Hide vanished players](#hide-vanished-players).
+Sources only receive. For two groups that share chat, add each group to the other group's `sources`.
 
 <Note>
   Turning sync on or changing `sources` needs a restart.
@@ -326,8 +322,6 @@ PrefixesApi api = PrefixesMinestom.getApi();
 
 </Tab>
 </Tabs>
-
-On every platform, you can also use `PrefixesApiProvider.get()`, which throws an `IllegalStateException` if Prefixes is not running.
 
 ### Look up a player
 
@@ -509,24 +503,6 @@ api.reset(party, player);
 To check what one player sees, pass them as the viewer: `api.getPrefixData(friend.uniqueId, player)`.
 
 If several changes apply, the change for a specific viewer wins over the change for everyone, which wins over the player's group. Per-viewer changes are removed when either player leaves the server.
-
-### Hide vanished players
-
-Vanished players aren't shown in the synced tab list of other servers, and on Paper, they're left out of the name tag teams of players who can't see them. Paper detects the `vanished` metadata that most vanish plugins set.
-
-Mark a player as vanished yourself when your vanish plugin doesn't set the metadata, or on Minestom:
-
-<CodeGroup>
-```kotlin Kotlin
-api.setVanished(player.uniqueId, true)
-```
-
-```java Java
-api.setVanished(player.getUniqueId(), true);
-```
-</CodeGroup>
-
-`isVanished(player)` returns whether a player is vanished.
 
 ### List and add groups
 

@@ -24,10 +24,6 @@ tag: "Proxy"
 
   <Step title="Open the help">
     Join through the proxy and run `/cloud`.
-
-    <Check>
-      The help lists every section you can use. Click a section to see its commands, or hover a command to see what it does.
-    </Check>
   </Step>
 </Steps>
 
@@ -65,10 +61,6 @@ Servers are named like on the proxy, such as `lobby-1`. You can also use a persi
 | `/cloud server command <server> <command>` | Run a console command on a server |
 | `/cloud server workflow <server> <workflow>` | Run a workflow on a server |
 
-<Note>
-  Stopping the server of an enabled persistent server restarts it. Use `/cloud ps disable` to keep it offline.
-</Note>
-
 ## Persistent servers
 
 | Command | Description |
@@ -105,10 +97,6 @@ For a group target, `[mode]` decides which server each player joins:
 | `MIN_PLAYERS` | The server with the fewest players |
 | `MAX_PLAYERS` | The server with the most players |
 | `FIRST` | The server with the lowest number, such as `lobby-1` before `lobby-2` |
-
-<Note>
-  Sending players needs [Server Connection](/en/manual/plugin/server-connection) on the player's proxy.
-</Note>
 
 ## Broadcast and network info
 

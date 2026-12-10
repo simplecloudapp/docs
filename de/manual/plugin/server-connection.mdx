@@ -1,284 +1,259 @@
 ---
-title: 'Server Connection'
-description: 'Registriere SimpleCloud-Server auf einem Proxy und steuere Beitritte, Fallbacks und Navigationsbefehle'
-tag: 'Proxy'
+title: "Server Connection"
+description: "Registriere SimpleCloud-Server auf deinem Proxy und lege fest, wohin Spieler joinen, fallen und wechseln"
+tag: "Proxy"
 ---
 
 ## Unterstützte Software
 
-| Software   | Unterstützung  |
-| ----------- | -------------- |
-| Velocity | Vollständig |
-| BungeeCord | Vollständig |
-| Waterdog PE | Vollständig |
-| Gate | Vollständig |
+| Software | Unterstützung |
+| --- | --- |
+| Velocity | Ja |
+| BungeeCord | Ja |
+| Gate | Ja |
 
 ## Plugin installieren
 
 <Steps>
-  <Step title="Proxy-Plugins installieren">
-    Lade Server Connection von [Modrinth](https://modrinth.com/plugin/server-connection-plugin) herunter und lege die JAR-Datei im Ordner `plugins/` des Proxy-Templates ab. Die Standard-Templates enthalten `simplecloud-api` bereits. Füge es bei einem eigenen Template über die Einstellung **Plugins** des Ziels oder über die CLI hinzu.
+  <Step title="Plugin zum Proxy hinzufügen">
+    Füge [Server Connection](https://dash.simplecloud.app/plugin/install/server-connection-plugin) zu den Plugins deines Proxys hinzu. Es braucht `simplecloud-api`, das die Standard-Templates von SimpleCloud bereits enthalten.
   </Step>
 
-  <Step title="Konfiguration erzeugen">
-    Starte einen passenden Proxy. Das Plugin legt `config.yml`, `commands.yml` und `messages.yml` unter `plugins/simplecloud-connection/` an.
+  <Step title="Proxy starten">
+    Das Plugin legt `config.yml`, `commands.yml` und `messages.yml` in `plugins/simplecloud-connection/` an.
   </Step>
 
-  <Step title="Lobby-Server abgleichen">
-    Die Standardverbindung wählt Proxy-Registrierungsnamen aus, die mit `lobby` beginnen. Verwendet deine Lobby-Gruppe einen anderen Namen, ändere die Verbindung `lobby` und verwende denselben Namen unter `network-join-targets`, `fallback` und in `commands.yml`.
+  <Step title="Lobby-Server matchen">
+    Die Standard-Connection `lobby` matcht alle Server, deren Proxy-Name mit `lobby` beginnt. Wenn deine Lobby-Gruppe anders heißt, ändere den `value` der Connection.
   </Step>
 
-  <Step title="Konfiguration ins Template übernehmen">
-    Kopiere bei einem Gruppen-Proxy `plugins/simplecloud-connection/` vor dem Stoppen an denselben Pfad im Template. Unter [Templates](/de/manual/setup/templates) findest du den vollständigen Ablauf.
-  </Step>
-
-  <Step title="Proxy neu starten und testen">
-    Starte den Proxy nach Änderungen an der Registrierung oder an Spielerbefehlen neu. Betritt das Netzwerk, um das erste Ziel zu testen, und führe anschließend von einem anderen Backend `/lobby` aus. Für Fallbacks verwendet der Proxy dieselbe Verbindung.
+  <Step title="Änderungen behalten">
+    Kopiere bei einer Proxy-Gruppe `plugins/simplecloud-connection/` vom laufenden Proxy in sein Template, bevor der Proxy stoppt. Siehe [Templates](/de/manual/setup/templates).
   </Step>
 </Steps>
 
-<Warning>
-  Mit `registration.enabled: true` ersetzt Server Connection die Liste der registrierten Proxy-Server durch die SimpleCloud-Server. Trage jedes externe Backend unter `registration.additional-servers` ein oder setze die Registrierung auf `false`, wenn ein anderes Plugin die Liste verwaltet.
-</Warning>
+## Wie Spieler verteilt werden
 
-## Konfiguration
+Alles basiert auf **Connections**. Eine Connection ist eine benannte Menge von Servern, die über ihren Proxy-Namen ausgewählt werden. Join-Targets, Fallbacks, Subdomain-Routen und Befehle verweisen alle über den Namen auf Connections.
 
-### config.yml
+Wenn ein Spieler joint, probiert das Plugin nacheinander:
 
-Die Hauptkonfigurationsdatei steuert die Serverregistrierung, Verbindungen, das Routing beim Netzwerkbeitritt und das Fallback-Verhalten.
+1. Eine [Subdomain-Route](#spieler-nach-hostname-weiterleiten) für den Hostname, mit dem der Spieler joint.
+2. Die `network-join-targets`, höchste `priority` zuerst.
 
-```yaml
+Wenn ein Spieler gekickt wird oder sein Server stoppt, probiert das Plugin die `fallback`-Targets auf dieselbe Weise. Bleibt nichts übrig, wird der Spieler mit `kick.no-fallback-servers` getrennt.
+
+Innerhalb einer Connection wählt das Plugin einen Server, der nicht voll ist und die wenigsten Spieler hat. Dafür nutzt es die Spielerzahlen des ganzen Netzwerks, nicht nur die dieses Proxys. Server, die gerade stoppen, und Server, die den Spieler in den letzten 10 Sekunden gekickt haben, werden übersprungen.
+
+## config.yml
+
+```yaml config.yml
 version: 2
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Server Registration
-# Hält die registrierten Unterserver deines Proxys mit SimpleCloud synchron.
-# ─────────────────────────────────────────────────────────────────────────────
 registration:
-    # Bei "false" werden keine SimpleCloud-Server auf dem Proxy registriert.
-    enabled: true
+  enabled: true
+  server-name-pattern: '<group>-<numerical_id>'
+  persistent-server-name-pattern: '<name>'
+  ignore-server-groups-and-persistent-servers: []
+  additional-servers: []
+  sync-interval: 10
 
-    # Namensmuster für dynamisch gestartete Server auf dem Proxy.
-    # Verfügbare Platzhalter: <group>, <numerical_id>, <id>, <name>
-    server-name-pattern: '<group>-<numerical_id>'
-
-    # Namensmuster für persistente Server.
-    persistent-server-name-pattern: '<name>'
-
-    # Servergruppen und persistente Server, die nicht auf dem Proxy registriert werden sollen.
-    ignore-server-groups-and-persistent-servers: []
-
-    # Externe Server (nicht über SimpleCloud), die manuell registriert werden sollen.
-    additional-servers: []
-    #   - name: 'build'
-    #     address: '127.0.0.1'
-    #     port: 25565
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Subdomain Routing
-# Leitet Spieler anhand des Hostnamens weiter, über den sie eine Verbindung herstellen.
-# ─────────────────────────────────────────────────────────────────────────────
 address:
-    routes:
-      - subdomain: 'play.example.com'
-        target-connection: lobby
+  # routes:
+  #  - subdomain: 'play.example.com'
+  #    target-connection: lobby
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Connections
-# Benannte Gruppen, die über einen Namensabgleich auf bestimmte Server verweisen.
-# Diese werden bei network-join-targets, fallback und in der commands.yml genutzt.
-# ─────────────────────────────────────────────────────────────────────────────
 connections:
   - name: lobby
     server-name-matcher:
-        # Operation für den Namensabgleich.
-        # Verfügbar: STARTS_WITH, ENDS_WITH, CONTAINS, EQUALS, REGEX, PATTERN, GREATER_THAN
-        operation: STARTS_WITH
-        value: lobby
-        # Bei "true" wird das Ergebnis des Abgleichs umgekehrt (invertiert).
-        negate: false
-    # Bedingungen, die erfüllt sein müssen, bevor ein Spieler diese Verbindung nutzen darf.
-    # Details dazu findest du unten im Abschnitt "Verbindungsregeln".
+      operation: STARTS_WITH
+      value: lobby
+      negate: false
     rules: []
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Network Join Targets
-# Bestimmt, wohin Spieler geschickt werden, wenn sie das Netzwerk betreten.
-# ─────────────────────────────────────────────────────────────────────────────
 network-join-targets:
-    enabled: true
-    target-connections:
-      - name: lobby      # Muss mit einem oben definierten Verbindungsnamen übereinstimmen
-        priority: 0      # Höhere Zahl = wird zuerst versucht.
+  enabled: true
+  target-connections:
+    - name: lobby
+      priority: 0
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Fallback
-# Bestimmt, wohin Spieler geschickt werden, wenn ihr aktueller Server unerreichbar wird.
-# ─────────────────────────────────────────────────────────────────────────────
 fallback:
   enabled: true
   target-connections:
     - name: lobby
       priority: 0
-      # Optional: Nutze dieses Fallback nur, wenn der Spieler von einem dieser Server kommt.
       from: []
 ```
 
-#### Subdomain-Routen
+Änderungen an allen Dateien greifen wenige Sekunden nach dem Speichern. Nur `registration.enabled` braucht einen Neustart. Eine Datei mit YAML-Fehlern wird in der Konsole gemeldet, und die vorherige Version bleibt aktiv.
 
-Der Abschnitt `address.routes` wählt anhand des Hostnamens, mit dem ein Spieler dem Proxy beitritt, eine Verbindung aus. Jede Angabe unter `subdomain` muss der vollständige, exakte Hostname sein. Verwende zum Beispiel `new.example.com` und nicht nur `new`.
+### Server-Registrierung
 
-Der Wert `target-connection` verweist auf einen Namen aus der Liste `connections`. Er verweist nicht direkt auf einen Server. Der `server-name-matcher` der Verbindung wählt anschließend einen verfügbaren Server aus.
+| Option | Beschreibung |
+| --- | --- |
+| `enabled` | Registriert SimpleCloud-Server auf dem Proxy |
+| `server-name-pattern` | Proxy-Name von Gruppen-Servern |
+| `persistent-server-name-pattern` | Proxy-Name von persistenten Servern |
+| `ignore-server-groups-and-persistent-servers` | Gruppen und persistente Server, die nicht registriert werden |
+| `additional-servers` | Server, die SimpleCloud nicht verwaltet, jeweils mit `name`, `address` und `port` |
+| `sync-interval` | Sekunden zwischen zwei Abfragen aller Server und ihrer Spielerzahlen. Standard: `10` |
 
-```yaml
-address:
-    routes:
-      - subdomain: 'play.example.com'
-        target-connection: lobby
-      - subdomain: 'new.example.com'
-        target-connection: smp-2026
+Die Namensmuster unterstützen `<group>`, `<name>`, `<numerical_id>` und `<id>` für die Server-UUID. Server-Properties gehen auch: Aus einer Property `map-name` wird `<map_name>`. Ändert sich eine Property, wird der Server unter seinem neuen Namen neu registriert.
 
+```yaml config.yml
+registration:
+  additional-servers:
+    - name: 'build'
+      address: '127.0.0.1'
+      port: 25565
+```
+
+<Note>
+  Proxys, Standalone-Server und Server ohne Adresse werden nie registriert. Ein SimpleCloud-Server, dessen Proxy-Name schon von einem zusätzlichen Server genutzt wird, wird mit einer Warnung übersprungen.
+</Note>
+
+### Connections
+
+```yaml config.yml
 connections:
-  - name: lobby
+  - name: vip-lobby
     server-name-matcher:
-        operation: STARTS_WITH
-        value: lobby
-        negate: false
-    rules: []
-
-  # Persistenter Server, der auf dem Proxy exakt als "smp-2026" registriert ist.
-  - name: smp-2026
-    server-name-matcher:
-        operation: EQUALS
-        value: smp-2026
-        negate: false
-    rules: []
+      operation: STARTS_WITH
+      value: viplobby
+      negate: false
+    rules:
+      - type: PERMISSION
+        name: network.vip
+        value: 'true'
 ```
 
-Mit dieser Konfiguration werden Spieler über `play.example.com` auf einen verfügbaren Lobby-Server geleitet. Spieler über `new.example.com` werden auf den persistenten Server geleitet, der als `smp-2026` registriert ist.
+Der `server-name-matcher` vergleicht seinen `value` mit dem Proxy-Namen jedes Servers. Mit `negate: true` wählst du alle Server, die nicht matchen.
 
-Lass jeden verwendeten Hostnamen über einen `A`-, `AAAA`- oder `CNAME`-DNS-Eintrag auf den Proxy zeigen. Verwendet der Proxy nicht den Minecraft-Standardport, musst du zusätzlich einen passenden Minecraft-`SRV`-Eintrag konfigurieren.
+| Operation | Matcht, wenn der Proxy-Name | Beispielwert |
+| --- | --- | --- |
+| `STARTS_WITH` | mit dem Wert beginnt, ohne Groß- und Kleinschreibung | `lobby` |
+| `ENDS_WITH` | mit dem Wert endet, ohne Groß- und Kleinschreibung | `-1` |
+| `CONTAINS` | den Wert enthält, ohne Groß- und Kleinschreibung | `hub` |
+| `EQUALS` | dem Wert entspricht, ohne Groß- und Kleinschreibung | `lobby-1` |
+| `REGEX` | komplett auf den regulären Ausdruck passt | `lobby-\d+` |
+| `PATTERN` | wie `REGEX` | `lobby-[1-3]` |
+| `GREATER_THAN` | eine Zahl größer als der Wert ist | `5` |
 
-##### Routing-Verhalten
+### Regeln für Connections
 
-- **Konfigurationsversion:** Subdomain-Routing benötigt Version 2. Lass das Plugin eine bestehende Version-1-Datei migrieren, bevor du Routen hinzufügst, da diese bei der Migration nicht übernommen werden.
-- **Exakter Abgleich:** Gib den vollständigen Hostnamen an. Wildcard-Routen wie `*.example.com` werden nicht unterstützt.
-- **Standardziel:** Wenn keine Route passt, die Zielverbindung nicht existiert oder kein passender Server verfügbar ist, verwendet das Plugin anschließend die `network-join-targets`.
-- **Verbindungsregeln:** Subdomain-Routen werten Verbindungsregeln nicht aus. Eine Permission-Regel auf der Zielverbindung schränkt Spieler, die über diesen Hostnamen beitreten, nicht ein. Verwende priorisierte `network-join-targets`, wenn das Routing von einer Permission abhängen soll.
+Eine Connection wird für einen Spieler übersprungen, wenn er eine ihrer Regeln nicht erfüllt. Das Plugin probiert dann das nächste Target.
 
-#### Abgleichsoperationen
+| Feld | Beschreibung |
+| --- | --- |
+| `type` | `PERMISSION` oder `ENV` |
+| `name` | Die Permission oder der Name der Umgebungsvariable |
+| `value` | `PERMISSION`: `true` (Standard) verlangt die Permission, `false` verlangt, dass sie fehlt. `ENV`: der Wert zum Vergleichen |
+| `operation`, `negate` | Nur `ENV`: wie verglichen wird, mit denselben Operationen wie beim Matcher. Standard: `EQUALS` |
+| `bypass-permission` | Spieler mit dieser Permission erfüllen die Regel immer |
 
-Der `server-name-matcher` unterstützt folgende Operationen:
-
-| Operation | Beschreibung | Beispielwert |
-| ------------ | ------------------------------------------------ | ------------- |
-| `STARTS_WITH` | Servername beginnt mit dem Wert | `lobby` |
-| `ENDS_WITH` | Servername endet mit dem Wert | `-1` |
-| `CONTAINS` | Servername enthält den Wert | `hub` |
-| `EQUALS` | Exakte Übereinstimmung | `lobby-1` |
-| `REGEX` | Voller Java-Regex-Abgleich | `lobby-\d+` |
-| `PATTERN` | Abgleich mit einem Glob-Muster | `lobby-*` |
-| `GREATER_THAN` | Numerischer Vergleich (Größer als) | `5` |
-
-Setze `negate: true`, um eine Operation umzukehren. So stimmen beispielsweise alle Server überein, die **nicht** mit `lobby` beginnen.
-
-#### Verbindungsregeln
-
-Verbindungen können Regeln enthalten, die ein Spieler erfüllen muss. Schlägt eine Regel fehl, wird die Verbindung übersprungen und die nächste Priorität geprüft. Es gibt zwei Regeltypen:
-
-**Berechtigungsregel**
-
-Prüft, ob ein Spieler eine bestimmte Permission besitzt.
-
-```yaml
-rules:
-  - type: PERMISSION
-    name: server.join.vip        # Zu prüfende Permission
-    value: 'true'                # Erwartetes Ergebnis (true oder false)
-    bypass-permission: rank.admin # Optional: Überspringt diese Regel, wenn der Spieler diese Admin-Permission hat
-```
-
-**Umgebungsvariablenregel**
-
-Gleicht eine System-Umgebungsvariable über eine Filter-Operation mit einem Wert ab.
-
-```yaml
+```yaml config.yml
 rules:
   - type: ENV
-    name: SERVER_STATE           # Name der Umgebungsvariable
-    value: maintenance           # Wert für den Vergleich
-    operation: EQUALS            # Jede beliebige Filter-Operation (EQUALS, STARTS_WITH, etc.)
-    negate: true                 # Bei "true" wird das Ergebnis umgekehrt
-    bypass-permission: rank.admin # Optional: Überspringt diese Regel, wenn der Spieler diese Admin-Permission hat
+    name: SERVER_STATE
+    value: maintenance
+    operation: EQUALS
+    negate: true
+    bypass-permission: network.admin
 ```
 
-Regeln werden der Reihe nach abgearbeitet. Wenn eine Regel fehlschlägt und keine `bypass-permission` greift, wird die komplette Verbindung übersprungen.
+### Join- und Fallback-Targets
 
-#### Prioritäten und Fallback-Auflösung
+`network-join-targets` und `fallback` listen jeweils Connections mit einer `priority`. Höhere Prioritäten werden zuerst probiert, Targets mit gleicher Priorität in der Reihenfolge der Liste.
 
-Sowohl `network-join-targets` als auch `fallback` unterstützen mehrere Zielverbindungen mit Prioritäten:
+Ein Fallback-Target kann eine `from`-Liste mit Connection-Namen haben. Es wird dann nur genutzt, wenn der Spieler von einem Server einer dieser Connections kommt.
 
-- Zielverbindungen werden von der **höchsten zur niedrigsten Priorität** abgearbeitet
-- Haben mehrere Ziele die gleiche Priorität, wird eines davon **zufällig** ausgewählt
-- Hat ein Ziel keinen verfügbaren Server, wird automatisch die nächstniedrigere Priorität versucht
-- Die optionale `from`-Liste beschränkt einen Fallback auf Spieler, die von bestimmten Servern kommen
+```yaml config.yml
+fallback:
+  enabled: true
+  target-connections:
+    - name: bedwars-lobby
+      priority: 10
+      from:
+        - bedwars
+    - name: lobby
+      priority: 0
+```
 
-### commands.yml
+Mit dieser Config landen Spieler, die von einem `bedwars`-Server gekickt werden, zuerst in einer BedWars-Lobby, alle anderen in der Hauptlobby.
 
-Konfiguriert die Navigationsbefehle für Spieler.
+## Spieler nach Hostname weiterleiten
 
-```yaml
+`address.routes` schickt Spieler abhängig vom Hostname, mit dem sie joinen, zu einer Connection:
+
+```yaml config.yml
+address:
+  routes:
+    - subdomain: 'play.example.com'
+      target-connection: lobby
+    - subdomain: 'smp.example.com'
+      target-connection: smp
+
+connections:
+  - name: smp
+    server-name-matcher:
+      operation: EQUALS
+      value: smp
+```
+
+Jede `subdomain` muss der vollständige Hostname sein, zum Beispiel `smp.example.com`. Wildcards wie `*.example.com` werden nicht unterstützt. Richte jeden Hostname mit einem `A`-, `AAAA`- oder `CNAME`-Record auf den Proxy.
+
+Hat die Connection der Route keinen freien Server oder erfüllt der Spieler eine ihrer Regeln nicht, macht das Plugin mit den `network-join-targets` weiter.
+
+## commands.yml
+
+Jeder Eintrag erstellt einen Proxy-Befehl, der den Spieler zu einer Connection schickt, zum Beispiel `/lobby`:
+
+```yaml commands.yml
 version: 2
 
 commands:
   - name: lobby
     aliases:
-      - hub
       - l
-    permission: ''   # Leer lassen, damit jeder den Befehl nutzen darf
-    messages:
-        already-connected: '<color:#dc2626>Du bist bereits auf dieser Lobby!'
-        no-target-connection-found: '<color:#dc2626>Es konnte kein Zielserver gefunden werden!</color>'
+      - hub
+      - quit
+      - leave
+    permission: ''
     target-connections:
       - name: lobby
         priority: 0
-        # Optional: Erlaube dieses Ziel nur, wenn der Spieler aktuell auf einem dieser Server ist
         from: []
+    messages:
+      already-connected: '<prefix> <warning>You are already in the lobby.'
+      no-target-connection-found: '<prefix> <error>There is no lobby available right now.'
 ```
 
-Befehle folgen derselben Logik wie `network-join-targets` und `fallback`.
+| Option | Beschreibung |
+| --- | --- |
+| `name`, `aliases` | Name des Befehls und seine Aliase |
+| `permission` | Permission für den Befehl. Leer lassen, um ihn allen Spielern zu erlauben |
+| `target-connections` | Connections, die probiert werden, mit `priority` und optionalem `from`-Filter wie bei `fallback` |
+| `messages.already-connected` | Wird gesendet, wenn der Spieler schon auf einem Server dieses Targets ist. Unterstützt `<server>` |
+| `messages.no-target-connection-found` | Wird gesendet, wenn kein Target einen freien Server hat |
 
-Änderungen an Verbindungsabgleichen, Regeln, Beitrittszielen, Fallbacks und Nachrichten kannst du mit diesem Befehl laden:
-
-```text
-/connection reload
-```
-
-Starte den Proxy nach jeder Änderung an `commands.yml` neu. Der Reload liest die Datei zwar ein, bereits registrierte Proxy-Befehle behalten aber ihre bisherigen Einstellungen. Starte ebenfalls nach Änderungen an `registration.additional-servers` oder den Registrierungsmustern neu, damit der Proxy seine Serverliste neu aufbaut.
-
-## Berechtigungen
-
-| Berechtigung | Beschreibung |
-| ------------ | ------------ |
-| `simplecloud.connection.reload` | `/connection reload` verwenden |
-| Wert aus `commands.yml` | Den jeweiligen Navigationsbefehl verwenden; ein leerer Wert erlaubt ihn allen Spielern |
+Ein Spieler auf einem Server, der gerade stoppt, gilt nicht als bereits verbunden und wird auf einen anderen Server geschickt.
 
 ## Fehlerbehebung
 
 <AccordionGroup>
-  <Accordion title="Spieler betreten den Proxy, erhalten aber keinen Server">
-    Prüfe, ob `network-join-targets.enabled` auf `true` steht, die genannten Verbindungen existieren und jeder Matcher mindestens einen registrierten Server auswählt. Der Standard-Matcher erwartet Registrierungsnamen, die mit `lobby` beginnen.
+  <Accordion title="Spieler werden direkt nach dem Join getrennt">
+    Prüfe, ob `network-join-targets.enabled` auf `true` steht, jedes Target eine Connection aus `connections` nennt und deren Matcher einen laufenden Server findet. Die Konsole warnt bei jeder Connection, die verwendet, aber nicht definiert wird.
   </Accordion>
 
-  <Accordion title="Ein neuer Navigationsbefehl existiert nicht">
-    Starte den Proxy nach jeder Änderung an `commands.yml` neu. `/connection reload` liest die Datei, aktualisiert oder registriert aber keine bereits laufenden Proxy-Befehle.
+  <Accordion title="Ein Server taucht nicht auf dem Proxy auf">
+    Warte auf den nächsten Sync, standardmäßig 10 Sekunden. Prüfe dann, ob seine Gruppe nicht in `ignore-server-groups-and-persistent-servers` steht und sein Proxy-Name nicht von einem zusätzlichen Server genutzt wird.
   </Accordion>
 
-  <Accordion title="Ein externes Backend ist vom Proxy verschwunden">
-    Trage es unter `registration.additional-servers` ein und starte den Proxy neu. Bei aktivierter Registrierung baut Server Connection die Liste der Proxy-Server beim Start neu auf.
+  <Accordion title="Ein Server, den SimpleCloud nicht verwaltet, ist verschwunden">
+    Trag ihn in `registration.additional-servers` ein. Bei aktiver Registrierung ersetzt das Plugin beim Start die Serverliste des Proxys.
   </Accordion>
 
-  <Accordion title="Eine Subdomain-Route verwendet immer das normale Beitrittsziel">
-    Verwende den vollständigen Hostnamen in `address.routes`, richte dessen DNS auf den Proxy und prüfe, ob `target-connection` eine vorhandene Verbindung mit einem verfügbaren Server bezeichnet. Wildcards und Verbindungsregeln gelten nicht für Subdomain-Routen.
+  <Accordion title="Eine Subdomain-Route nutzt das normale Join-Target">
+    Nutze den vollständigen Hostname in `subdomain`, richte ihn auf den Proxy und prüfe, ob die Connection einen freien Server hat und der Spieler ihre Regeln erfüllt.
   </Accordion>
 </AccordionGroup>

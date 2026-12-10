@@ -21,10 +21,6 @@ tag: "Proxy"
 
   <Step title="Start the proxy">
     The plugin creates `config.yml`, `commands.yml`, and `messages.yml` in `plugins/simplecloud-connection/`.
-
-    <Check>
-      The console shows `Found <count> servers`, and `/server` on Velocity lists your SimpleCloud servers.
-    </Check>
   </Step>
 
   <Step title="Match your lobby servers">
@@ -35,10 +31,6 @@ tag: "Proxy"
     For a proxy group, copy `plugins/simplecloud-connection/` from the running proxy into its template before the proxy stops. See [Templates](/en/manual/setup/templates).
   </Step>
 </Steps>
-
-<Warning>
-  With `registration.enabled: true`, Server Connection replaces the proxy's server list with your SimpleCloud servers. Add servers that SimpleCloud doesn't manage to `registration.additional-servers`, or set `enabled` to `false` when another plugin manages the list.
-</Warning>
 
 ## How players are routed
 

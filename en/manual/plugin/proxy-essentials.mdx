@@ -11,8 +11,6 @@ tag: "Proxy"
 | Velocity | Yes |
 | BungeeCord | Yes |
 
-Proxy Essentials needs Java 25.
-
 ## Install the plugin
 
 <Steps>
@@ -28,11 +26,6 @@ Proxy Essentials needs Java 25.
     | `config.yml` | Join states, domains, player count, and tab list |
     | `layout/*.yml` | Server list layouts, such as `public.yml` and `maintenance.yml` |
     | `layout/server-icons/` | Server icons used by the layouts |
-    | `messages.yml` | Kick messages, command messages, colors, and date formats |
-
-    <Check>
-      Your network shows the SimpleCloud MOTD and icon in the multiplayer server list.
-    </Check>
   </Step>
 
   <Step title="Keep your changes">
@@ -289,38 +282,12 @@ All texts use [MiniMessage](https://docs.papermc.io/adventure/minimessage/). Leg
 | --- | --- | --- |
 | `<online_players>`, `<max_players>` | Everywhere | Counted players and maximum players |
 | `<server_name>` | Tab list | Server the player is on |
-| `<ping>` | Tab list | The player's ping, colored by `format.ping-colors` |
+| `<ping>` | Tab list | The player's ping, colored by its value |
 | `<date>`, `<time>` | Everywhere | Current date and time in `format.date` and `format.time` |
 | `<date:'pattern'>` | Everywhere | Current date in another format, such as `<date:'HH:mm'>` |
 | `<env:NAME>`, `<env:NAME:default>` | Everywhere | An environment variable, with an optional default |
 | `<smallcaps>text</smallcaps>` | Everywhere | Writes the text in small capitals, such as `ᴍʏ ɴᴇᴛᴡᴏʀᴋ` |
 | `<center>line</center>` | MOTD | Centers a line |
-
-<Warning>
-  The server list is public, so never show secrets like passwords with `<env:NAME>`.
-</Warning>
-
-The `palette` and `variables` in `messages.yml` work in every text, such as `<brand>` or `<prefix>`:
-
-```yaml messages.yml
-format:
-  date: 'dd.MM.yyyy'
-  time: 'HH:mm:ss'
-  ping-colors:
-    - ping: 0
-      color: '<success>'
-    - ping: 100
-      color: '<warning>'
-    - ping: 200
-      color: '<error>'
-
-kick:
-  no-permission: '<warning>The network is in maintenance.<br><br><muted>Try again later.'
-  network-full: '<error>The network is full.<br><br><muted>Try again in a few minutes.'
-  no-join-state: '<error>This server can''t be joined right now.<br><br><muted>Try again later.'
-```
-
-`<ping>` takes the color of the highest entry the ping reaches.
 
 ## Commands
 
