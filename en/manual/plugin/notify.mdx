@@ -1,165 +1,144 @@
 ---
-title: 'Notify'
-description: 'Send server and group state notifications to staff across your proxy network'
-tag: 'Proxy'
+title: "Notify"
+description: "Send notifications to your staff in-game"
+tag: "Proxy"
 ---
 
 ## Supported software
 
-| Software   | Plugin Support |
-| ---------- | -------------- |
-| Velocity   | Yes            |
-| BungeeCord | Yes            |
+| Software | Supported |
+| --- | --- |
+| Velocity | Yes |
+| BungeeCord | Yes |
 
 ## Install the plugin
 
 <Steps>
-  <Step title="Install Notify on the proxy">
-    Download Notify from [Modrinth](https://modrinth.com/plugin/notify-plugin) and place it in the proxy template's `plugins/` folder. Standard SimpleCloud templates already include `simplecloud-api`; add it through the target's **Plugins** setting or the CLI if you use a custom template.
+  <Step title="Add the plugin to your proxy">
+    Add [Notify](https://dash.simplecloud.app/plugin/install/notify-plugin) to the plugins of your proxy. It needs `simplecloud-api`, which standard SimpleCloud templates already include.
   </Step>
 
-  <Step title="Generate the configuration">
-    Start a matching proxy once. Notify creates `plugins/simplecloud-notify/messages.yml` in the running proxy directory.
+  <Step title="Grant the permissions">
+    Give your staff the permission of each notification they should receive, such as `notify.state.server.crashed`, and `simplecloud.command.notify.toggle.self` to turn them on and off. See [Permissions](#permissions).
   </Step>
 
-  <Step title="Keep the configuration in the template">
-    For a group proxy, copy `plugins/simplecloud-notify/messages.yml` from the running proxy to the same path in its template before stopping it. Changes that exist only in a temporary running directory disappear when that proxy stops.
-
-    See [Templates](/en/manual/setup/templates) for the complete workflow.
-  </Step>
-
-  <Step title="Apply your changes">
-    Run `/scnotify reload config` after editing the file on a running proxy. If you edited the template copy, restart the proxy instead.
+  <Step title="Test a notification">
+    Join through the proxy and start a server.
 
     <Check>
-      A successful reload prints `Notify configuration was reloaded.`
+      You see a message when the server is starting and another one when it is available. Hover the server name to see its details.
     </Check>
   </Step>
 </Steps>
 
 ## Notifications
 
-Notify subscribes to the Cloud API event stream and can send messages for:
+| Type | Sent when | Permission |
+| --- | --- | --- |
+| `server.starting` | A server starts | `notify.state.server.starting` |
+| `server.available` | A server is ready for players | `notify.state.server.available` |
+| `server.stopping` | A server is stopping | `notify.state.server.stopping` |
+| `server.stopped` | A server has stopped | `notify.state.server.stopped` |
+| `server.crashed` | A server has crashed | `notify.state.server.crashed` |
+| `group.created` | A group is created | `notify.state.group.created` |
+| `group.deleted` | A group is deleted | `notify.state.group.deleted` |
+| `persistent-server.created` | A persistent server is created | `notify.state.persistent-server.created` |
+| `persistent-server.deleted` | A persistent server is deleted | `notify.state.persistent-server.deleted` |
 
-- Server state changes to `STARTING`, `AVAILABLE`, and `STOPPING`
-- Server stopped events
-- Group created events
-- Group deleted events
+Every proxy sends each notification to its online players who have the permission and haven't turned that type off. Server notifications cover group servers and persistent servers alike.
 
-Set a notification message to `null` to disable that specific notification. Set the whole `notifications.server` or `notifications.group` section to `null` to disable that category.
+## Turn notifications on and off
 
-Staff can also disable notifications for themselves with `/scnotify disable` and turn them back on with `/scnotify enable`. Notify stores this choice in the player's SimpleCloud properties, so it follows the player across proxies. Notifications are enabled by default.
+Notifications are on by default. Each player can turn single types or all of them off:
 
-## Configuration
-
-The generated `messages.yml` contains message text, reusable variables, and formatting options. Notify uses [MiniMessage syntax](https://docs.papermc.io/adventure/minimessage/) for text formatting.
-
-```yaml
-version: "1"
-
-format:
-  date: "dd.MM.yyyy HH:mm:ss"
-
-variables:
-  prefix: "<color:#0EA5E9><bold>⚡</bold></color>"
-
-notifications:
-  hover:
-    server: |-
-      <#E2E8F0>Server information
-      <br><#94A3B8>Time<#475569>: <#E2E8F0><time>
-      <br><#94A3B8>State<#475569>: <#E2E8F0><state>
-      <br><#94A3B8>Address<#475569>: <#E2E8F0><ip>:<port>
-      <br><#94A3B8>Players<#475569>: <#E2E8F0><players>/<max>
-    group: |-
-      <#E2E8F0>Group information
-      <br><#94A3B8>Time<#475569>: <#E2E8F0><time>
-
-  server:
-    starting: "<prefix> <#0EA5E9>Server <hover:show_text:'<notifications.hover.server>'><#F8FAFC><server></hover> is now starting."
-    available: "<prefix> <#A3E635>Server <hover:show_text:'<notifications.hover.server>'><#F8FAFC><server></hover> is now available."
-    stopping: "<prefix> <#F59E0B>Server <hover:show_text:'<notifications.hover.server>'><#F8FAFC><server></hover> is now stopping."
-    stopped: "<prefix> <#DC2626>Server <hover:show_text:'<notifications.hover.server>'><#F8FAFC><server></hover> is now stopped."
-
-  group:
-    created: "<prefix> <#0EA5E9>Group <hover:show_text:'<notifications.hover.group>'><#F8FAFC><group></hover> was created."
-    deleted: "<prefix> <#DC2626>Group <hover:show_text:'<notifications.hover.group>'><#F8FAFC><group></hover> was deleted."
+```text
+/scnotify list
+/scnotify disable server.starting
+/scnotify enable
 ```
 
-## Placeholders
+`/scnotify list` shows every type you have permission for. Click a type to turn it on or off.
 
-### Server notifications
-
-| Placeholder     | Description                                      |
-| --------------- | ------------------------------------------------ |
-| `<server>`      | Group or server base name                        |
-| `<group>`       | Group name                                       |
-| `<id>`          | Numerical ID prefixed with a space when present  |
-| `<uuid>`        | Server UUID                                      |
-| `<state>`       | Current server state                             |
-| `<ip>`          | Server IP address                                |
-| `<port>`        | Server port                                      |
-| `<players>`     | Current player count                             |
-| `<max>`         | Maximum players                                  |
-| `<time>`        | Current timestamp using `format.date`            |
-| `<updated>`     | Last update timestamp using `format.date`        |
-| `<create_date>` | Creation timestamp using `format.date`           |
-
-### Group notifications
-
-| Placeholder | Description                           |
-| ----------- | ------------------------------------- |
-| `<group>`   | Group name                            |
-| `<time>`    | Current timestamp using `format.date` |
+The choice is stored as a [player property](/en/developer/api/players) like `notify.server.starting.enabled`. It follows the player to every proxy, and a change on one proxy applies to all others right away.
 
 ## Commands
 
-| Command | Description |
-| ------- | ----------- |
-| `/scnotify` or `/scnotify help` | Show the commands available to you |
-| `/scnotify enable` | Receive notifications again |
-| `/scnotify disable` | Stop receiving notifications without changing permissions |
-| `/scnotify set <player> <true\|false>` | Enable or disable notifications for an online player |
-| `/scnotify reload config` | Reload `messages.yml` |
-
-The toggle controls all Notify messages for that player. Event permissions still decide which categories an enabled player receives.
-
-## Permissions
-
-| Permission                      | Description                           |
-| ------------------------------- | ------------------------------------- |
-| `notify.state.server.starting`  | Receive server starting messages      |
-| `notify.state.server.available` | Receive server available messages     |
-| `notify.state.server.stopping`  | Receive server stopping messages      |
-| `notify.state.server.stopped`   | Receive server stopped messages       |
-| `notify.state.group.created`    | Receive group created messages        |
-| `notify.state.group.deleted`    | Receive group deleted messages        |
-| `simplecloud.command.notify.help` | Use `/scnotify` and `/scnotify help` |
-| `simplecloud.command.notify.reload.config` | Reload `messages.yml` |
-| `simplecloud.command.notify.toggle.self` | Enable or disable your own notifications |
-| `simplecloud.command.notify.toggle.other` | Change notifications for another online player |
+| Command | Description | Permission |
+| --- | --- | --- |
+| `/scnotify` or `/scnotify help` | Show the commands you can use | `simplecloud.command.notify.help` |
+| `/scnotify list` | Show your notifications and turn them on or off | `simplecloud.command.notify.toggle.self` |
+| `/scnotify enable [type]` | Turn all notifications, or one type, on | `simplecloud.command.notify.toggle.self` |
+| `/scnotify disable [type]` | Turn all notifications, or one type, off | `simplecloud.command.notify.toggle.self` |
+| `/scnotify set <player> <true\|false> [type]` | Turn the notifications of an online player on or off | `simplecloud.command.notify.toggle.other` |
+| `/scnotify reload config` | Reload `messages.yml` | `simplecloud.command.notify.reload.config` |
 
 <Note>
-  The permission check happens per notification. Give staff only the event
-  categories they should receive.
+  Turning a notification on doesn't grant its permission. A player needs both to receive it.
 </Note>
+
+## Customize messages
+
+Every message is in `plugins/simplecloud-notify/messages.yml`. The plugin reloads the file a few seconds after you save it. A file with YAML errors is reported in the console, and the previous version stays active.
+
+```yaml messages.yml
+format:
+  date: 'dd.MM.yyyy HH:mm:ss'
+  zone: 'system'
+
+notifications:
+  server:
+    starting: '<prefix> <info><kind> <hover:show_text:''<notifications.hover.server>''><server></hover> is starting.'
+    available: '<prefix> <success><kind> <hover:show_text:''<notifications.hover.server>''><server></hover> is now available.'
+    stopping: '<prefix> <warning><kind> <hover:show_text:''<notifications.hover.server>''><server></hover> is stopping.'
+    stopped: '<prefix> <muted><kind> <hover:show_text:''<notifications.hover.stopped>''><server></hover> has stopped.'
+    crashed: '<prefix> <error><kind> <hover:show_text:''<notifications.hover.stopped>''><server></hover> has crashed.'
+```
+
+Set a message to `null` to turn that notification off for everyone. Set a whole section, such as `notifications.group`, to `null` to turn off all of its notifications.
+
+| Section | Description |
+| --- | --- |
+| `format` | Date pattern for `<time>`, `<create_date>`, and `<updated>`, and the time zone, such as `Europe/Berlin` |
+| `palette` | Colors that you use as tags, such as `<brand>` or `<error>` |
+| `variables` | Texts that you use as tags, such as `<prefix>` |
+| `notifications.types` | Display name of each type, used as `<type>` in command messages |
+| `notifications.kind` | Text of `<kind>` for servers and persistent servers |
+| `notifications.hover` | Hover texts, inserted with `<notifications.hover.server>`, `stopped`, `group`, or `persistent-server` |
+| `command` | Messages of `/scnotify` |
+
+All messages use [MiniMessage](https://docs.papermc.io/adventure/minimessage/). For a proxy group, copy the edited file into the proxy's template, so new proxies use it too.
+
+### Placeholders
+
+Server notifications and their hovers:
+
+| Placeholder | Value |
+| --- | --- |
+| `<kind>` | `Server` or `Persistent server` |
+| `<server>` | Server name, such as `lobby-1`, or the persistent server's name |
+| `<group>` | Group name |
+| `<id>` | Numerical ID with a leading space |
+| `<uuid>` | Server UUID |
+| `<state>` | State, such as `Available` |
+| `<ip>`, `<port>` | Address of the server |
+| `<players>`, `<max>` | Current and maximum players. `<max>` shows `N/A` when there is no limit |
+| `<time>`, `<create_date>`, `<updated>` | Time of the notification, of the server's start, and of its last update |
+| `<reason>`, `<exit_code>` | `stopped` and `crashed` only: why the server stopped and its exit code, or `N/A` |
+
+Group notifications support `<group>` and `<time>`. Persistent server notifications support `<server>` and `<time>`.
 
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="The proxy cannot load Notify">
-    Confirm that `simplecloud-api` is installed and enabled on the same proxy. Notify requires it to receive SimpleCloud events and access player properties.
-  </Accordion>
-
   <Accordion title="A staff member receives no notifications">
-    Run `/scnotify enable` as that player, then grant the permission for each event category they should receive. The personal toggle and the event permission must both allow the message.
+    Check that they have the permission of the type, then run `/scnotify list` as that player to see whether it's turned off.
   </Accordion>
 
-  <Accordion title="Message changes disappear after a restart">
-    Edit `plugins/simplecloud-notify/messages.yml` in the proxy template, or copy the tested file back before a temporary group proxy stops.
+  <Accordion title="Commands say that settings are unavailable">
+    The proxy can't reach SimpleCloud to load or save the player's settings. Try again once the connection is back.
+  </Accordion>
+
+  <Accordion title="Message changes are gone after a restart">
+    Edit `messages.yml` in the proxy's template, or copy the edited file there before a proxy of the group stops.
   </Accordion>
 </AccordionGroup>
-
-<Note>
-  `notify.state.server.deleted` is still accepted as a legacy alias for stopped-server notifications.
-</Note>

@@ -1,125 +1,174 @@
 ---
-title: 'Cloud Command'
-description: "Use SimpleCloud's in-game proxy commands for groups, servers, and players"
-tag: 'Proxy'
+title: "Cloud Command"
+description: "Manage groups, servers, persistent servers, and players in-game"
+tag: "Proxy"
 ---
 
 ## Supported software
 
-| Software   | Plugin Support |
-| ---------- | -------------- |
-| Velocity   | Yes            |
-| BungeeCord | Yes            |
-| Gate       | Planned        |
+| Software | Supported |
+| --- | --- |
+| Velocity | Yes |
+| BungeeCord | Yes |
 
 ## Install the plugin
 
 <Steps>
-  <Step title="Install Cloud Command on the proxy">
-    Download Cloud Command from [Modrinth](https://modrinth.com/plugin/cloud-command-plugin) and place it in the proxy template's `plugins/` folder. Standard SimpleCloud templates already include `simplecloud-api`; add it through the target's **Plugins** setting or the CLI if you use a custom template.
+  <Step title="Add the plugin to your proxy">
+    Add [Cloud Command](https://dash.simplecloud.app/plugin/install/cloud-command-plugin) to the plugins of your proxy. It needs `simplecloud-api`, which standard SimpleCloud templates already include.
   </Step>
 
-  <Step title="Generate the message file">
-    Start a matching proxy once. Cloud Command creates `plugins/simplecloud-command/messages.yml` in the running proxy directory.
+  <Step title="Grant the permissions">
+    Give your staff `simplecloud.command.use` and the permissions of the commands they should use. See [Permissions](#permissions).
   </Step>
 
-  <Step title="Keep the message file in the template">
-    For a group proxy, copy `plugins/simplecloud-command/messages.yml` from the running proxy to the same path in its template before stopping it. Files left only in a temporary proxy directory disappear when that proxy stops.
-
-    See [Templates](/en/manual/setup/templates) for the complete workflow.
-  </Step>
-
-  <Step title="Verify the commands">
-    Give yourself `simplecloud.command.use`, join through the proxy, and run `/cloud`.
+  <Step title="Open the help">
+    Join through the proxy and run `/cloud`.
 
     <Check>
-      The help menu lists the subcommands you have permission to use.
+      The help lists every section you can use. Click a section to see its commands, or hover a command to see what it does.
     </Check>
   </Step>
 </Steps>
 
-## Commands
+The root command is `/cloud`, with the aliases `/sc` and `/simplecloud`.
 
-The root command is available as `/cloud`, `/sc`, and `/simplecloud`.
-
-### Groups
+## Groups
 
 | Command | Description |
-| ------- | ----------- |
-| `/cloud group list` | List all groups |
-| `/cloud group info <group>` | Show group type, memory, player limit, and running server count |
-| `/cloud group start <group> [count]` | Request one or more new servers for a group |
-| `/cloud group stop <group> [id]` | Stop all running servers in a group, or one numerical ID |
+| --- | --- |
+| `/cloud group list` | List all groups with their online and total servers |
+| `/cloud group info <group>` | Show information about a group |
+| `/cloud group start <group> [count]` | Start 1 to 50 servers. Default: `1` |
+| `/cloud group stop <group> [ids]` | Stop all servers of a group, or only the given numerical IDs |
+| `/cloud group rollout <group>` | Start a rolling restart |
+| `/cloud group rollout <group> status` | Show the progress of the rolling restart |
+| `/cloud group rollout <group> cancel` | Cancel the rolling restart |
+| `/cloud group queue <group>` | Show the queued server starts |
+| `/cloud group queue <group> clear` | Remove all queued server starts |
+| `/cloud group enable <group>` | Enable a group, so it starts servers again |
+| `/cloud group disable <group>` | Disable a group and stop its servers |
+| `/cloud group workflow <group> <workflow>` | Run a [workflow](/en/manual/configuration/workflows) on every server of a group |
 
-### Servers
+Separate IDs with spaces or commas, such as `/cloud group stop lobby 1,2,3`. A start is refused when the group is disabled or would exceed its maximum servers.
 
-| Command | Description |
-| ------- | ----------- |
-| `/cloud server list [group]` | List running servers, optionally filtered by group |
-| `/cloud server info <group> <id>` | Show state, memory, and players for one server |
-| `/cloud server start <group>` | Request one new server for a group |
-| `/cloud server stop <group> <id>` | Stop one running server |
+## Servers
 
-### Players
-
-Use `group` for a server group target and `ps` for a persistent server target.
-
-| Command | Description |
-| ------- | ----------- |
-| `/cloud player list <group\|ps> <target>` | List players on a group or persistent server |
-| `/cloud player info <player>` | Show player connection details |
-| `/cloud player send <player> <group\|ps> <target>` | Send one player to a target |
-| `/cloud player sendall <group\|ps> <target>` | Send every online player to a target |
-| `/cloud player sendfrom <source> <group\|ps> <target>` | Send players from one source server to a target |
-| `/cloud player message <player> <message>` | Send a plain text message to a player |
-
-### Reload
+Servers are named like on the proxy, such as `lobby-1`. You can also use a persistent server's name or a server UUID.
 
 | Command | Description |
-| ------- | ----------- |
-| `/cloud reload` | Run the command plugin's reload command |
+| --- | --- |
+| `/cloud server list [group] [page]` | List running servers with their players and state |
+| `/cloud server info <server>` | Show information about a running server |
+| `/cloud server start <group>` | Start one new server of a group |
+| `/cloud server stop <server>` | Stop a server |
+| `/cloud server command <server> <command>` | Run a console command on a server |
+| `/cloud server workflow <server> <workflow>` | Run a workflow on a server |
 
-`/cloud reload` rereads `plugins/simplecloud-command/messages.yml` from the running proxy. Restart the proxy if you edited the template copy instead.
+<Note>
+  Stopping the server of an enabled persistent server restarts it. Use `/cloud ps disable` to keep it offline.
+</Note>
+
+## Persistent servers
+
+| Command | Description |
+| --- | --- |
+| `/cloud ps list` | List all persistent servers with their state |
+| `/cloud ps info <name>` | Show information about a persistent server |
+| `/cloud ps enable <name>` | Enable a persistent server and start it |
+| `/cloud ps disable <name>` | Disable a persistent server and stop it |
+
+## Players
+
+| Command | Description |
+| --- | --- |
+| `/cloud player list [<group\|ps\|server> <target>] [page]` | List online players, on the whole network or on one target |
+| `/cloud player info <player>` | Show information about a player |
+| `/cloud player sessions <player> [page]` | Show the sessions of a player |
+| `/cloud player profiles <player> [page]` | Show the name history of a player |
+| `/cloud player properties <player>` | Show the [properties](/en/developer/api/players) of a player |
+| `/cloud player properties <player> set <key> <value>` | Set a property |
+| `/cloud player properties <player> delete <key>` | Delete a property |
+| `/cloud player send <player> <group\|ps\|server> <target> [mode]` | Send a player to a target |
+| `/cloud player sendall <group\|ps\|server> <target> [mode]` | Send every online player to a target |
+| `/cloud player sendfrom <source> <group\|ps\|server> <target> [mode]` | Send the players of a server, group, or persistent server to a target |
+| `/cloud player message <player> <message>` | Send a message to a player |
+| `/cloud player kick <player> [reason]` | Kick a player from the network |
+
+`info`, `sessions`, `profiles`, and `properties` also work for offline players. Messages and kick reasons support [MiniMessage](https://docs.papermc.io/adventure/minimessage/), such as `<red>Restarting`.
+
+For a group target, `[mode]` decides which server each player joins:
+
+| Mode | Picks |
+| --- | --- |
+| `RANDOM` | A random server. Default |
+| `MIN_PLAYERS` | The server with the fewest players |
+| `MAX_PLAYERS` | The server with the most players |
+| `FIRST` | The server with the lowest number, such as `lobby-1` before `lobby-2` |
+
+<Note>
+  Sending players needs [Server Connection](/en/manual/plugin/server-connection) on the player's proxy.
+</Note>
+
+## Broadcast and network info
+
+| Command | Description |
+| --- | --- |
+| `/cloud broadcast all <message>` | Send a message to every player on a server |
+| `/cloud broadcast group <group> <message>` | Send a message to the players of a group |
+| `/cloud broadcast ps <name> <message>` | Send a message to the players of a persistent server |
+| `/cloud broadcast server <server> <message>` | Send a message to the players of a server |
+| `/cloud info` | Show information about the network |
+
+Broadcasts support MiniMessage. They reach players through `simplecloud-api` on the server the player is on.
 
 ## Permissions
 
-| Permission | Description |
-| ---------- | ----------- |
-| `simplecloud.command.use` | Use the root command and view available subcommands |
-| `simplecloud.command.group.list` | Use `/cloud group list` |
-| `simplecloud.command.group.info` | Use `/cloud group info` |
-| `simplecloud.command.group.start` | Use `/cloud group start` |
-| `simplecloud.command.group.stop` | Use `/cloud group stop` |
-| `simplecloud.command.server.list` | Use `/cloud server list` |
-| `simplecloud.command.server.info` | Use `/cloud server info` |
-| `simplecloud.command.server.start` | Use `/cloud server start` |
-| `simplecloud.command.server.stop` | Use `/cloud server stop` |
-| `simplecloud.command.player.list` | Use `/cloud player list` |
-| `simplecloud.command.player.info` | Use `/cloud player info` |
-| `simplecloud.command.player.send` | Use player transfer commands |
-| `simplecloud.command.player.message` | Use `/cloud player message` |
-| `simplecloud.command.reload` | Use `/cloud reload` |
+`simplecloud.command.use` allows `/cloud`, `/cloud help`, and the section overviews like `/cloud group`. The help only shows the commands you have permission for.
 
-<Note>
-  The help menu only shows commands for permissions the sender has.
-</Note>
-
-<Frame>
-  <img src="https://github.com/simplecloudapp/branding/blob/main/media/plugin/cloud-command/help.png?raw=true" alt="Cloud Command help menu" />
-</Frame>
+| Permission | Allows |
+| --- | --- |
+| `simplecloud.command.group.list` | `group list` |
+| `simplecloud.command.group.info` | `group info` |
+| `simplecloud.command.group.start` | `group start` |
+| `simplecloud.command.group.stop` | `group stop` |
+| `simplecloud.command.group.rollout` | `group rollout` |
+| `simplecloud.command.group.queue` | `group queue` |
+| `simplecloud.command.group.enable` | `group enable` |
+| `simplecloud.command.group.disable` | `group disable` |
+| `simplecloud.command.group.workflow` | `group workflow` |
+| `simplecloud.command.server.list` | `server list` |
+| `simplecloud.command.server.info` | `server info` |
+| `simplecloud.command.server.start` | `server start` |
+| `simplecloud.command.server.stop` | `server stop` |
+| `simplecloud.command.server.command` | `server command` |
+| `simplecloud.command.server.workflow` | `server workflow` |
+| `simplecloud.command.ps.list` | `ps list` |
+| `simplecloud.command.ps.info` | `ps info` |
+| `simplecloud.command.ps.enable` | `ps enable` |
+| `simplecloud.command.ps.disable` | `ps disable` |
+| `simplecloud.command.player.list` | `player list` |
+| `simplecloud.command.player.info` | `player info`, `sessions`, and `profiles` |
+| `simplecloud.command.player.properties` | `player properties` |
+| `simplecloud.command.player.send` | `player send`, `sendall`, and `sendfrom` |
+| `simplecloud.command.player.message` | `player message` |
+| `simplecloud.command.player.kick` | `player kick` |
+| `simplecloud.command.broadcast` | `broadcast` |
+| `simplecloud.command.info` | `info` |
 
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="The proxy cannot load Cloud Command">
-    Confirm that `simplecloud-api` is installed and enabled on the same proxy. Cloud Command declares it as a required dependency.
+  <Accordion title="The proxy doesn't load Cloud Command">
+    Check that `simplecloud-api` is installed and enabled on the same proxy.
   </Accordion>
 
-  <Accordion title="A command is missing from the help menu">
-    Grant the matching permission. The help menu hides subcommands the sender cannot use.
+  <Accordion title="A command is missing from the help">
+    Grant its permission. The help hides commands you can't use.
   </Accordion>
 
-  <Accordion title="Message changes disappear after a restart">
-    Edit `plugins/simplecloud-command/messages.yml` in the proxy template, or copy the tested file back to the template before a temporary group proxy stops.
+  <Accordion title="Players aren't sent to the target">
+    Install Server Connection on every proxy, and check that the target has an available server.
   </Accordion>
+
 </AccordionGroup>
