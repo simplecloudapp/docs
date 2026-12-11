@@ -1,41 +1,50 @@
 ---
 title: "Cloud API"
-description: "Entwickle Minecraft-Plugins, die mit deinem SimpleCloud-Netzwerk zusammenarbeiten"
+description: "Minecraft-Plugins entwickeln, die mit deinem SimpleCloud-Netzwerk arbeiten"
 ---
 
 ## Wähle deinen Einstieg
 
 <Columns cols={2}>
   <Card title="Cloud API installieren" icon="download" href="/de/developer/installation">
-    Füge die Abhängigkeit hinzu und erstelle einen Client für dein Plugin.
+    Füge die Dependency für deine Plattform hinzu und erstelle einen Client.
   </Card>
   <Card title="Gruppen" icon="layer-group" href="/de/developer/api/groups">
-    Erstelle Gruppen, ändere ihre Konfiguration und fordere neue Server an.
+    Erstelle Gruppen, ändere ihre Konfiguration und starte Server oder starte sie neu.
   </Card>
-  <Card title="Laufende Server" icon="server" href="/de/developer/api/servers">
-    Finde, untersuche, aktualisiere und stoppe Serverinstanzen.
+  <Card title="Server" icon="server" href="/de/developer/api/servers">
+    Finde, prüfe, aktualisiere und stoppe laufende Server.
   </Card>
   <Card title="Persistente Server" icon="hard-drive" href="/de/developer/api/persistent-servers">
-    Verwalte Server, deren Identität über Neustarts hinweg bestehen bleibt.
+    Verwalte einzelne Server, die ihre Dateien über Neustarts hinweg behalten.
+  </Card>
+  <Card title="Blueprints" icon="file-code" href="/de/developer/api/blueprints">
+    Verwalte die Software und Version, mit der deine Server laufen.
   </Card>
   <Card title="Spieler" icon="users" href="/de/developer/api/players">
-    Suche Spieler, sende ihnen Nachrichten und verbinde sie mit Servern.
+    Suche Spieler, verbinde sie mit Servern und speichere Spielerdaten.
+  </Card>
+  <Card title="Audiences" icon="message" href="/de/developer/api/audiences">
+    Sende Nachrichten, Titel und Sounds an Spieler im ganzen Netzwerk.
   </Card>
   <Card title="Events" icon="bell" href="/de/developer/api/events">
-    Führe Code aus, wenn sich Gruppen, Server, persistente Server oder Blueprints ändern.
+    Führe Code aus, wenn sich Spieler, Server, Gruppen oder Blueprints ändern.
   </Card>
 </Columns>
 
 ## Setze typische Abläufe um
 
 <Columns cols={2}>
-  <Card title="Spieler verschieben" icon="arrow-right-arrow-left" href="/de/developer/guides/player-transfer">
-    Verschiebe einen Spieler, der online ist, auf einen anderen Server und verarbeite das Ergebnis.
+  <Card title="Spieler mit Servern verbinden" icon="arrow-right-arrow-left" href="/de/developer/guides/player-transfer">
+    Schick einen Spieler auf einen Server, in eine Gruppe oder auf einen persistenten Server und verarbeite das Ergebnis.
   </Card>
-  <Card title="Vom Scaler bereitgestellte Server verwalten" icon="scale-balanced" href="/de/developer/guides/server-management">
-    Wähle verfügbare Kapazität aus, ohne mit dem Autoscaling von SimpleCloud in Konflikt zu geraten.
+  <Card title="Spieler mit Autoscaling routen" icon="scale-balanced" href="/de/developer/guides/server-management">
+    Schick Spieler in eine Gruppe, ohne dem Scaling von SimpleCloud in die Quere zu kommen.
   </Card>
   <Card title="Events sicher verarbeiten" icon="bolt" href="/de/developer/guides/event-handling">
     Abonniere Netzwerkänderungen für die Laufzeit deines Plugins.
+  </Card>
+  <Card title="Integration testen" icon="flask" href="/de/developer/guides/testing">
+    Teste deinen Code gegen ein SimpleCloud-Netzwerk im Arbeitsspeicher.
   </Card>
 </Columns>

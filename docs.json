@@ -94,7 +94,9 @@
                   "en/developer/api/groups",
                   "en/developer/api/servers",
                   "en/developer/api/persistent-servers",
+                  "en/developer/api/blueprints",
                   "en/developer/api/players",
+                  "en/developer/api/audiences",
                   "en/developer/api/events"
                 ]
               },
@@ -103,8 +105,13 @@
                 "pages": [
                   "en/developer/guides/player-transfer",
                   "en/developer/guides/server-management",
-                  "en/developer/guides/event-handling"
+                  "en/developer/guides/event-handling",
+                  "en/developer/guides/testing"
                 ]
+              },
+              {
+                "group": "Go SDK",
+                "pages": ["en/developer/go-sdk/overview"]
               },
               {
                 "group": "REST API Reference",
@@ -194,7 +201,9 @@
                   "de/developer/api/groups",
                   "de/developer/api/servers",
                   "de/developer/api/persistent-servers",
+                  "de/developer/api/blueprints",
                   "de/developer/api/players",
+                  "de/developer/api/audiences",
                   "de/developer/api/events"
                 ]
               },
@@ -203,8 +212,20 @@
                 "pages": [
                   "de/developer/guides/player-transfer",
                   "de/developer/guides/server-management",
-                  "de/developer/guides/event-handling"
+                  "de/developer/guides/event-handling",
+                  "de/developer/guides/testing"
                 ]
+              },
+              {
+                "group": "Go SDK",
+                "pages": ["de/developer/go-sdk/overview"]
+              },
+              {
+                "group": "REST API Reference",
+                "openapi": {
+                  "source": "https://controller.simplecloud.app/swagger/doc.json",
+                  "directory": "de/developer/api-reference"
+                }
               }
             ]
           }

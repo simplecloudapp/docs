@@ -1,90 +1,104 @@
 ---
-title: 'API für Events'
-description: 'Abonniere Events für Gruppen, Server, persistente Server und Blueprints'
+title: 'Events API'
+description: 'Events von Spielern, Servern, Gruppen, persistenten Servern und Blueprints abonnieren'
 ---
 
 ## Event abonnieren
 
-Die Beispiele verwenden den unter [Installation](/de/developer/installation) erstellten gemeinsamen `CloudApi`-Client und gehören in die Methoden deines Plugins.
+Die Beispiele nutzen den gemeinsamen `CloudApi`-Client aus der [Installation](/de/developer/installation).
 
 ```java
 Subscription subscription = api.event().server().onStateChanged(event -> {
-    String serverId = event.getServerId();
-    // React to the state change.
+    if (event.getNewState() == ServerState.AVAILABLE) {
+        logger.info(event.getServerId() + " is available");
+    }
 });
 ```
 
-Bewahre die zurückgegebene `Subscription` auf und schließe sie, wenn dein Plugin beendet wird. Der [Leitfaden zur Event-Verarbeitung](/de/developer/guides/event-handling) zeigt den vollständigen Plugin-Lebenszyklus und wie du aus einem Callback sicher mit deiner Serverplattform interagierst.
+Behalte die zurückgegebene `Subscription` und schließ sie, wenn dein Plugin stoppt. Callbacks laufen nicht auf dem Main Thread deines Servers, wechsle also auf den Scheduler deiner Plattform, bevor du den Spielzustand änderst. Der [Event-Handling-Guide](/de/developer/guides/event-handling) zeigt einen kompletten Listener.
 
-## Event-Kategorie auswählen
+## Event-Kategorien
 
-| Kategorie | Abonnementmethoden | Callback-Typen |
-| --- | --- | --- |
-| `group()` | `onCreated`, `onUpdated`, `onDeleted` | `GroupCreatedEvent`, `GroupUpdatedEvent`, `GroupDeletedEvent` |
-| `server()` | `onStarted`, `onStopped`, `onStateChanged`, `onUpdated`, `onDeleted` | `ServerStartedEvent`, `ServerStoppedEvent`, `ServerStateChangedEvent`, `ServerUpdatedEvent`, `ServerDeletedEvent` |
-| `persistentServer()` | `onCreated`, `onStarted`, `onStopped`, `onUpdated`, `onDeleted` | `PersistentServerCreatedEvent`, `PersistentServerStartedEvent`, `PersistentServerStoppedEvent`, `PersistentServerUpdatedEvent`, `PersistentServerDeletedEvent` |
-| `blueprint()` | `onCreated`, `onUpdated`, `onDeleted` | `BlueprintCreatedEvent`, `BlueprintUpdatedEvent`, `BlueprintDeletedEvent` |
+| Kategorie | Methoden |
+| --- | --- |
+| `player()` | `onLogin`, `onDisconnect`, `onServerSwitch`, `onKick`, `onProfileChanged`, `onClientSettingsUpdated`, `onPropertiesUpdated` |
+| `server()` | `onStarted`, `onStopped`, `onStateChanged`, `onUpdated`, `onDeleted` |
+| `group()` | `onCreated`, `onUpdated`, `onDeleted` |
+| `persistentServer()` | `onCreated`, `onStarted`, `onStopped`, `onUpdated`, `onDeleted` |
+| `blueprint()` | `onCreated`, `onUpdated`, `onDeleted` |
 
-Server-Events beschreiben einzelne Serverinstanzen. Events für persistente Server beschreiben Änderungen am persistenten Server selbst, etwa wenn er aktualisiert wird oder eine Serverinstanz startet.
+Server-Events beschreiben einen einzelnen laufenden Server. Events von persistenten Servern beschreiben den persistenten Server selbst, zum Beispiel wenn er seinen Server startet oder stoppt.
 
-## Zustand korrekt halten
+Player-Events brauchen `simplecloud-api` auf deinem Proxy, weil der Proxy Logins, Disconnects und Serverwechsel meldet.
 
-Events informieren dich über eine Änderung; die Abfrage-APIs liefern den aktuellen Zustand. Abonnements empfangen nur Live-Events. Frage die Ressource daher beim Start deines Plugins ab oder wenn ein verpasstes Event zu einem falschen Zustand führen würde.
+## State aktuell halten
 
-Schließe jedes Abonnement, sobald du es nicht mehr benötigst. Sowohl `close()` als auch `unsubscribe()` beenden die zukünftige Zustellung und können mehrfach aufgerufen werden.
+Events sagen dir, dass sich etwas geändert hat. Eine Subscription bekommt nur Events, die nach dem Abonnieren passieren, lade den aktuellen Stand also beim Start deines Plugins über die Query-APIs.
 
-## Callback-Daten auslesen
+`close()` und `unsubscribe()` beenden beide die Subscription und dürfen mehrfach aufgerufen werden.
 
-Jeder Callback stellt `getNetworkId()` und über `getTimestamp()` einen Zeitstempel im ISO-8601-Format bereit. Die übrigen Getter hängen vom Event-Typ ab.
+## Event-Daten
 
-Verwende zur Identifizierung einer Ressource bevorzugt den Getter für ihre stabile ID.
-
-Manche Event-Payloads enthalten kein eingebettetes Modell. In diesem Fall werfen Modell-Getter wie `getServer()`, `getGroup()` und `getBlueprint()` eine `IllegalStateException`.
-
-Frage die passende Ressourcen-API ab, wenn du aktuelle Daten benötigst.
+Jedes Event hat `getNetworkId()` und `timestamp()`. Nutze die ID-Getter, um eine Ressource zu identifizieren. Model-Getter wie `getServer()` und `getGroup()` werfen eine `IllegalStateException`, wenn der Controller kein Model mitgeschickt hat, nullable Getter geben stattdessen `null` zurück.
 
 <AccordionGroup>
-  <Accordion title="Getter von Server-Callbacks">
+  <Accordion title="Player-Events">
 
-    | Callback-Typ | Zusätzliche Getter |
+    | Event | Getter |
+    | --- | --- |
+    | `PlayerLoginEvent` | `getPlayerId()`, `getProxyName()`, `getSessionId()`, `isNewPlayer()`, `isNameChanged()`, `getPlayer()` |
+    | `PlayerDisconnectEvent` | `getPlayerId()`, `getProxyName()`, `getServerName()`, `getSessionDurationSeconds()`, `getPlayer()` |
+    | `PlayerServerSwitchEvent` | `getPlayerId()`, `getPreviousServerName()`, `getNewServerName()`, `getPlayer()` |
+    | `PlayerKickEvent` | `getPlayerId()`, `getServerName()`, `getReason()`, `getPlayer()` |
+    | `PlayerProfileChangedEvent` | `getPlayerId()`, `getOldProfile()`, `getNewProfile()` |
+    | `PlayerClientSettingsUpdatedEvent` | `getPlayerId()`, `getSessionId()`, `getSettings()` |
+    | `PlayerPropertiesUpdatedEvent` | `getPlayerId()`, `getOldProperties()`, `getProperties()`, `getPlayer()` |
+
+    `getPlayer()` gibt `null` zurück, wenn das Event keine Spielerdaten enthält.
+
+  </Accordion>
+
+  <Accordion title="Server-Events">
+
+    | Event | Getter |
     | --- | --- |
     | `ServerStartedEvent` | `getServerId()`, `getServerGroupId()`, `getServer()` |
-    | `ServerStoppedEvent` | `getServerId()`, `getServerGroupId()`, `getServer()`, `getCrashed()`, `getExitCode()` (`Integer` oder `null`), `getReason()` (`String` oder `null`) |
+    | `ServerStoppedEvent` | `getServerId()`, `getServerGroupId()`, `getServer()`, `isCrashed()`, `getExitCode()`, `getReason()` |
     | `ServerStateChangedEvent` | `getServerId()`, `getOldState()`, `getNewState()`, `getServer()` |
     | `ServerUpdatedEvent` | `getServerId()`, `getServerGroupId()`, `getServer()` |
     | `ServerDeletedEvent` | `getServerId()`, `getServerGroupId()`, `getServer()` |
 
   </Accordion>
 
-  <Accordion title="Getter von Gruppen-Callbacks">
+  <Accordion title="Group-Events">
 
-    | Callback-Typ | Zusätzliche Getter |
+    | Event | Getter |
     | --- | --- |
     | `GroupCreatedEvent` | `getServerGroupId()`, `getGroup()` |
     | `GroupUpdatedEvent` | `getServerGroupId()`, `getGroup()` |
-    | `GroupDeletedEvent` | `getServerGroupId()`, `getName()` (`String` oder `null`) |
+    | `GroupDeletedEvent` | `getServerGroupId()`, `getName()`, `getGroup()` |
 
   </Accordion>
 
-  <Accordion title="Getter von Callbacks für persistente Server">
+  <Accordion title="Events von persistenten Servern">
 
-    | Callback-Typ | Zusätzliche Getter |
+    | Event | Getter |
     | --- | --- |
-    | `PersistentServerCreatedEvent` | `getPersistentServerId()`, `getName()` (`String` oder `null`) |
-    | `PersistentServerStartedEvent` | `getPersistentServerId()`, `getServerId()` (`String` oder `null`) |
-    | `PersistentServerStoppedEvent` | `getPersistentServerId()`, `getServerId()` (`String` oder `null`) |
-    | `PersistentServerUpdatedEvent` | `getPersistentServerId()`, `getName()` (`String` oder `null`) |
-    | `PersistentServerDeletedEvent` | `getPersistentServerId()`, `getName()` (`String` oder `null`) |
+    | `PersistentServerCreatedEvent` | `getPersistentServerId()`, `getName()`, `getPersistentServer()` |
+    | `PersistentServerStartedEvent` | `getPersistentServerId()`, `getServerId()`, `getPersistentServer()` |
+    | `PersistentServerStoppedEvent` | `getPersistentServerId()`, `getServerId()`, `isCrashed()`, `getExitCode()`, `getReason()`, `getPersistentServer()` |
+    | `PersistentServerUpdatedEvent` | `getPersistentServerId()`, `getName()`, `getPersistentServer()` |
+    | `PersistentServerDeletedEvent` | `getPersistentServerId()`, `getName()`, `getPersistentServer()` |
 
   </Accordion>
 
-  <Accordion title="Getter von Blueprint-Callbacks">
+  <Accordion title="Blueprint-Events">
 
-    | Callback-Typ | Zusätzliche Getter |
+    | Event | Getter |
     | --- | --- |
     | `BlueprintCreatedEvent` | `getBlueprintId()`, `getBlueprint()` |
     | `BlueprintUpdatedEvent` | `getBlueprintId()`, `getBlueprint()` |
-    | `BlueprintDeletedEvent` | `getBlueprintId()`, `getName()` (`String` oder `null`) |
+    | `BlueprintDeletedEvent` | `getBlueprintId()`, `getName()`, `getBlueprint()` |
 
   </Accordion>
 </AccordionGroup>

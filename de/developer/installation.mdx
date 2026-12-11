@@ -1,38 +1,68 @@
 ---
 title: "Installation"
-description: "Füge die Cloud API zu deinem Minecraft-Plugin hinzu"
+description: "Füge die Cloud API zu deinem Plugin, deiner Mod oder deinem Minestom-Server hinzu"
 ---
 
 import { DependencySnippet } from "/snippets/DependencySnippet.jsx";
 
-## API-Abhängigkeit hinzufügen
+## Unterstützte Plattformen
 
-Die Cloud API benötigt Java 21. Füge die SimpleCloud- und Buf-Repositories hinzu und binde die API mit `compileOnly` in Gradle oder `provided` in Maven ein:
+Auf den meisten Plattformen stellt das Plugin bzw. die Mod `simplecloud-api` die API zur Laufzeit bereit, dein Code kompiliert nur dagegen. Die Standard-Blueprints von SimpleCloud enthalten es bereits. Bei Minestom fügst du die API selbst zu deinem Server hinzu.
+
+| Plattform | Bereitgestellt durch | Versionen |
+| --- | --- | --- |
+| Paper, Folia | Plugin `simplecloud-api` | 1.21 und neuer |
+| Spigot | Plugin `simplecloud-api` | 1.21 und neuer |
+| Spigot, Paper (Legacy) | Legacy-Plugin `simplecloud-api` | 1.8.8 bis 1.19.4 |
+| Velocity | Plugin `simplecloud-api` | 3.5 und neuer |
+| BungeeCord | Plugin `simplecloud-api` | 1.21 und neuer |
+| Fabric | Mod `simplecloud_api`, nur serverseitig | Minecraft 26.2 bis 26.3 |
+| NeoForge | Mod `simplecloud_api`, nur serverseitig | Minecraft 26.2 bis 26.3 |
+| Minestom | Deine Server-JAR | Aktuelles Minestom |
+
+Die API braucht Java 21. Fabric, NeoForge und Minestom brauchen Java 25.
+
+## Dependency hinzufügen
+
+<Tabs>
+<Tab title="Plugins und Mods">
+
+Füge die API in Gradle mit `compileOnly` oder in Maven mit `provided` hinzu:
 
 <DependencySnippet
+  language="de"
   dependencies={[
-    {
-      groupId: "app.simplecloud.api",
-      artifactId: "api",
-      type: "compileOnly",
-    },
+    { groupId: "app.simplecloud.api", artifactId: "api", type: "compileOnly" },
   ]}
 />
 
 <Warning>
-Binde die Cloud API nicht per Shading in dein Plugin ein. Das Plattform-Plugin `simplecloud-api` stellt sie zur Laufzeit bereit. Eine zusätzlich gebündelte Kopie kann zu Konflikten beim Laden von Klassen führen.
+Shade die API nicht in dein Plugin oder deine Mod. Das Plugin `simplecloud-api` stellt sie schon bereit, eine zweite Kopie führt zu Classloading-Konflikten.
 </Warning>
 
-Lege die Abhängigkeit vor der Veröffentlichung deines Plugins auf die von dir getestete Version fest.
+</Tab>
+<Tab title="Minestom">
 
-## Plattform-Plugin voraussetzen
+Minestom hat kein Plugin-System, deshalb fügst du die API mit `implementation` zu deinem Server hinzu:
 
-Deklariere `simplecloud-api` als erforderliche Abhängigkeit, damit es vor deinem Plugin geladen wird. Die Standard-Templates von SimpleCloud enthalten bereits das passende Plattform-Plugin. Wenn du eigene Templates verwendest, muss es im Verzeichnis `plugins` liegen.
+<DependencySnippet
+  language="de"
+  dependencies={[
+    { groupId: "app.simplecloud.api", artifactId: "minestom", type: "implementation" },
+  ]}
+/>
+
+Das Artefakt enthält die API und nutzt die Adventure-Version, die Minestom mitbringt.
+
+</Tab>
+</Tabs>
+
+## Dependency deklarieren
+
+Deklariere `simplecloud-api` als Pflicht-Dependency, damit es vor deinem Code geladen wird.
 
 <Tabs>
 <Tab title="Paper">
-
-Füge die Abhängigkeit in `src/main/resources/paper-plugin.yml` hinzu:
 
 ```yaml paper-plugin.yml
 name: my-plugin
@@ -48,43 +78,23 @@ dependencies:
 ```
 
 </Tab>
-<Tab title="Folia">
-
-Füge die Abhängigkeit in `src/main/resources/plugin.yml` hinzu:
+<Tab title="Spigot und Folia">
 
 ```yaml plugin.yml
 name: my-plugin
 version: "1.0.0"
 main: com.example.MyPlugin
 api-version: "1.21"
-folia-supported: true
 depend:
   - simplecloud-api
 ```
 
-</Tab>
-<Tab title="Spigot">
-
-Füge die Abhängigkeit in `src/main/resources/plugin.yml` hinzu:
-
-```yaml plugin.yml
-name: my-plugin
-version: "1.0.0"
-main: com.example.MyPlugin
-api-version: "1.20"
-depend:
-  - simplecloud-api
-```
+Auf Folia brauchst du zusätzlich `folia-supported: true`.
 
 </Tab>
 <Tab title="Velocity">
 
-Füge die Abhängigkeit zur Annotation `@Plugin` deiner Hauptklasse hinzu:
-
 ```java MyPlugin.java
-import com.velocitypowered.api.plugin.Dependency;
-import com.velocitypowered.api.plugin.Plugin;
-
 @Plugin(
     id = "my-plugin",
     name = "My Plugin",
@@ -98,8 +108,6 @@ public final class MyPlugin {
 </Tab>
 <Tab title="BungeeCord">
 
-Füge die Abhängigkeit in `src/main/resources/plugin.yml` hinzu:
-
 ```yaml plugin.yml
 name: my-plugin
 version: "1.0.0"
@@ -109,18 +117,80 @@ depends:
 ```
 
 </Tab>
+<Tab title="Fabric">
+
+```json fabric.mod.json
+{
+  "depends": {
+    "simplecloud_api": "*"
+  }
+}
+```
+
+</Tab>
+<Tab title="NeoForge">
+
+```toml neoforge.mods.toml
+[[dependencies.my_mod]]
+modId = "simplecloud_api"
+type = "required"
+versionRange = "*"
+ordering = "AFTER"
+side = "SERVER"
+```
+
+</Tab>
+<Tab title="Minestom">
+
+Initialisiere die API nach `MinecraftServer.init()` und vor `start()`. Sie schließt sich selbst, wenn der Server herunterfährt.
+
+```java Main.java
+import app.simplecloud.api.CloudApi;
+import app.simplecloud.api.platform.minestom.SimpleCloudMinestom;
+import net.minestom.server.MinecraftServer;
+
+public final class Main {
+    public static void main(String[] args) {
+        MinecraftServer server = MinecraftServer.init();
+        CloudApi cloudApi = SimpleCloudMinestom.init();
+
+        server.start("0.0.0.0", 25565);
+    }
+}
+```
+
+`SimpleCloudMinestom.getApi()` gibt dir dieselbe Instanz überall sonst in deinem Code.
+
+</Tab>
 </Tabs>
 
-## Einen Client erstellen
+## Optionale Dependencies
 
-Erstelle beim Start deines Plugins eine `CloudApi`-Instanz, verwende sie für alle Anfragen wieder und schließe sie, wenn dein Plugin beendet wird. SimpleCloud stellt die Verbindungseinstellungen automatisch bereit.
+Manche Features brauchen zusätzliche Plugins oder Mods. Ohne sie funktioniert die API trotzdem, nur das jeweilige Feature fehlt. Füge sie zum Blueprint der Gruppe oder des persistenten Servers hinzu.
+
+| Plattform | Installieren | Ermöglicht |
+| --- | --- | --- |
+| Fabric | [Adventure Platform](https://dash.simplecloud.app/plugin/install/adventure-platform-mod) 7.1.1 oder neuer und [Fabric API](https://dash.simplecloud.app/plugin/install/fabric-api) | [Audiences](/de/developer/api/audiences) erreichen Spieler auf diesem Server |
+| NeoForge | [Adventure Platform](https://dash.simplecloud.app/plugin/install/adventure-platform-mod) 7.1.1 oder neuer | [Audiences](/de/developer/api/audiences) erreichen Spieler auf diesem Server |
+| Velocity, BungeeCord | [Server Connection](https://dash.simplecloud.app/plugin/install/server-connection-plugin) 1.2.0 oder neuer | `connectTo` mit einem Server, einer Gruppe oder einem persistenten Server als Ziel |
+| Velocity, BungeeCord | [LuckPerms](https://dash.simplecloud.app/plugin/install/luckperms) | Synchronisiert die primäre LuckPerms-Gruppe jedes Spielers mit SimpleCloud |
+
+## Feature-Voraussetzungen
+
+Alle Aufrufe für Gruppen, Server, persistente Server, Blueprints und Events funktionieren auf jeder Plattform. Spieler-Features hängen zusätzlich davon ab, was auf den anderen Servern in deinem Netzwerk läuft:
+
+| Feature | Voraussetzung |
+| --- | --- |
+| Online-Spieler, Spielerzahlen, Sessions | `simplecloud-api` auf deinem **Proxy**, weil nur der Proxy meldet, wer online ist |
+| Spieler verbinden und kicken | `simplecloud-api` auf dem **Proxy des Spielers** |
+| Nachrichten, Titel, Sounds und Bossbars | `simplecloud-api` auf dem **Server des Spielers**. Funktioniert auf Paper, Folia, Minestom, Fabric und NeoForge, aber nicht auf Spigot oder Legacy-Servern |
+
+## Client erstellen
+
+<Tabs>
+<Tab title="Paper und Spigot">
 
 ```java MyPlugin.java
-package com.example;
-
-import app.simplecloud.api.CloudApi;
-import org.bukkit.plugin.java.JavaPlugin;
-
 public final class MyPlugin extends JavaPlugin {
     private CloudApi cloudApi;
 
@@ -138,15 +208,10 @@ public final class MyPlugin extends JavaPlugin {
 }
 ```
 
-Die meisten API-Aufrufe geben ein `CompletableFuture` zurück. Verknüpfe sie, statt zu blockieren, und wechsle über den Scheduler deiner Plattform zurück in deren Ausführungskontext, bevor du aus einem Callback heraus Plattformzustand änderst.
-
-### Velocity-Lebenszyklus
-
-Erstelle und schließe auf Velocity denselben Client über die Lebenszyklus-Events des Proxys:
+</Tab>
+<Tab title="Velocity">
 
 ```java MyPlugin.java
-private CloudApi cloudApi;
-
 @Subscribe
 public void onProxyInitialize(ProxyInitializeEvent event) {
     cloudApi = CloudApi.create();
@@ -160,30 +225,56 @@ public void onProxyShutdown(ProxyShutdownEvent event) {
 }
 ```
 
-<Note>
-`CloudApi.create()` verwendet die von SimpleCloud bereitgestellten Verbindungseinstellungen. Wenn dein Plugin andere Zeitlimits für Anfragen oder ein anderes Cache-Verhalten benötigt, übergib eine eigene `CloudApiOptions`-Instanz.
-</Note>
+</Tab>
+<Tab title="Minestom">
 
-## Fehlerbehebung
+Nutze die Instanz aus `SimpleCloudMinestom.init()` und ruf `CloudApi.create()` nicht selbst auf.
+
+</Tab>
+</Tabs>
+
+Erstelle einen Client und nutze ihn für alle Requests. SimpleCloud stellt die Verbindungsdaten bereit, deshalb braucht `CloudApi.create()` auf einem von SimpleCloud gestarteten Server keine Argumente.
+
+Jeder Aufruf gibt eine `CompletableFuture` zurück. Verkette Futures, statt `join()` aufzurufen, denn das blockiert den Main Thread deines Servers. Wechsle auf den Scheduler deiner Plattform, bevor du in einem Callback den Spielzustand änderst.
+
+## Fehlende Ressourcen behandeln
+
+Lookups gibt es immer paarweise:
+
+- `get...` schlägt mit einer `CloudApiException` mit dem Grund `NOT_FOUND` fehl, wenn nichts gefunden wird.
+- `find...` liefert stattdessen ein leeres `Optional`.
+
+```java
+api.group().findGroupByName("lobby").thenAccept(group -> {
+    if (group.isEmpty()) {
+        logger.info("No lobby group yet");
+    }
+});
+```
+
+Mit `CloudApiException.from(error)` liest du den Grund einer fehlgeschlagenen Future aus. Die Gründe sind `NOT_FOUND`, `CONFLICT`, `INVALID_REQUEST`, `UNAUTHORIZED` und `UNAVAILABLE`.
+
+## Code testen
+
+Das Artefakt `testing` stellt ein SimpleCloud-Netzwerk im Arbeitsspeicher für Unit-Tests bereit, ohne Controller oder Docker. Siehe [Integration testen](/de/developer/guides/testing).
+
+## Troubleshooting
 
 <AccordionGroup>
-<Accordion title="Die API-Abhängigkeit kann nicht aufgelöst werden">
-
-Prüfe, ob dein Build beide oben gezeigten Repositories enthält. Aktualisiere anschließend die Abhängigkeiten mit `./gradlew --refresh-dependencies` oder `mvn -U package`.
-
+<Accordion title="Die Dependency wird nicht aufgelöst">
+Prüfe, ob dein Build beide Repositories aus dem Snippet enthält, und führe dann `./gradlew --refresh-dependencies` oder `mvn -U package` aus.
 </Accordion>
-<Accordion title="Das Plugin schlägt mit NoClassDefFoundError fehl">
+<Accordion title="NoClassDefFoundError beim Start">
+Prüfe, ob:
 
-Prüfe Folgendes:
-
-- Das passende Plattform-Plugin `simplecloud-api` ist installiert und aktiviert.
-- Dein Plugin deklariert es als erforderliche Abhängigkeit. Paper-Plugins benötigen außerdem `join-classpath: true`.
-- Dein Build verwendet `compileOnly` oder `provided` und bindet die API nicht per Shading ein.
-
+- `simplecloud-api` installiert und aktiviert ist.
+- Dein Plugin es als Pflicht-Dependency deklariert. Paper braucht zusätzlich `join-classpath: true`.
+- Du `compileOnly` oder `provided` nutzt und die API nicht shadest.
 </Accordion>
-<Accordion title="CloudApi.create() schlägt fehl">
-
-Prüfe, ob SimpleCloud den Server gestartet hat und das passende Plattform-Plugin `simplecloud-api` aktiviert ist.
-
+<Accordion title="Fabric oder NeoForge startet nicht">
+Beide brauchen Java 25. Prüfe die Java-Version im Blueprint der Gruppe oder des persistenten Servers.
+</Accordion>
+<Accordion title="Nachrichten kommen bei Spielern nicht an">
+Prüfe die [Feature-Voraussetzungen](#feature-voraussetzungen) für den Server, auf dem der Spieler ist. Das Senden an eine Audience schlägt nicht fehl, wenn niemand die Nachricht empfängt.
 </Accordion>
 </AccordionGroup>

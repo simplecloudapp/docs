@@ -1,159 +1,172 @@
 ---
-title: 'Signs'
-description: "Use SimpleCloud's signs plugin for server navigation and live status displays"
-tag: 'Server'
+title: "Signs"
+description: "Place signs that show the servers of a group or persistent server and connect players on click"
+tag: "Server"
 ---
 
 ## Supported software
 
-| Server type   | Plugin support |
-| ------------- | -------------- |
-| Paper and forks | Yes          |
-| Spigot        | No             |
-
-<Warning>
-  Sign registrations and their world must stay together. A persistent hub is the simplest place to run this plugin.
-
-  To prepare a temporary group server, configure the signs on a persistent staging server, stop it cleanly, and then copy the world and `plugins/simplecloud-signs/locations/` into the group template. Do not copy a live world into the template.
-</Warning>
+| Software | Supported |
+| --- | --- |
+| Paper 26.1 or newer, and forks like Purpur | Yes |
 
 ## Install the plugin
 
 <Steps>
-  <Step title="Install the server plugins">
-    Download Signs from [Modrinth](https://modrinth.com/plugin/signs-plugin) and place it in the Paper server template's `plugins/` folder. Standard SimpleCloud templates already include `simplecloud-api`; add it through the target's **Plugins** setting or the CLI if you use a custom template.
+  <Step title="Add the plugin to your server">
+    Add [Signs](https://dash.simplecloud.app/plugin/install/signs-plugin) to the plugins of the server that should show the signs, usually your lobby. It needs `simplecloud-api`, which standard SimpleCloud templates already include.
   </Step>
 
-  <Step title="Generate the layouts">
-    Start a matching server. The plugin creates its default layouts under `plugins/simplecloud-signs/layouts/`.
-  </Step>
-
-  <Step title="Register a sign">
-    Place a sign, look directly at it, and run one of these commands:
+  <Step title="Place a sign">
+    Place a sign, look at it from at most 8 blocks away, and run:
 
     ```text
-    /sign add group Lobby
-    /sign add persistent MainLobby
+    /scsigns add group BedWars
     ```
 
-    Use the first form for a server group and the second for a persistent server.
+    Use `/scsigns add persistent <name>` for a persistent server.
   </Step>
 
-  <Step title="Test the sign">
-    Wait for the sign text to update, then click it. A group sign sends the player to the server currently assigned to that sign. A persistent-server sign sends the player to that persistent server when it is available.
+  <Step title="Click the sign">
+    Right-click the sign to join the server it shows.
   </Step>
 </Steps>
 
+<Warning>
+  Signs are saved with their world coordinates. Use a persistent server for your lobby, so the world and the signs stay together. For a group, set up the signs on one server, stop it, and copy its world and `plugins/simplecloud-signs/` into the group's template.
+</Warning>
+
+## How signs pick a server
+
+All signs of a group share its running servers. Each sign shows one server, starting with the lowest number, such as `bedwars-1`. When there are more signs than servers, the remaining signs show the offline layout.
+
+A sign keeps its server until the server stops, then moves on to the next free one. Signs update right away when a server starts, stops, or changes state.
+
+Clicking a sign sends the player to its server when the server is available or in game. Registered signs can't be broken.
+
 ## Commands
 
-The command is available as `/simplecloudsign`, `/simplecloudsigns`, `/scsigns`, `/scsign`, `/cloudsigns`, `/cloudsign`, `/signs`, and `/sign`.
+The command is `/scsigns`, with the aliases `/simplecloudsign`, `/simplecloudsigns`, `/scsign`, `/cloudsigns`, `/cloudsign`, `/signs`, and `/sign`.
 
-| Command | Description |
-| ------- | ----------- |
-| `/sign help` | Show command help |
-| `/sign list [page] [group]` | List registered signs, optionally filtered by target |
-| `/sign add group <group>` | Register the sign you are looking at for a server group |
-| `/sign add persistent <persistent-server>` | Register the sign you are looking at for a persistent server |
-| `/sign remove` | Unregister the sign you are looking at |
-| `/sign remove <target>` | Remove all signs for a registered group or persistent-server target |
-
-<Note>
-  You must look at the sign block you want to add or remove. The command checks
-  up to 8 blocks away.
-</Note>
-
-## Permissions
-
-| Permission | Description |
-| ---------- | ----------- |
-| `simplecloud.command.signs` | Use the base signs command |
-| `simplecloud.command.signs.list` | List registered signs |
-| `simplecloud.command.signs.add` | Register signs |
-| `simplecloud.command.signs.remove` | Remove the targeted sign |
-| `simplecloud.command.signs.remove.group` | Remove all signs for a target |
+| Command | Description | Permission |
+| --- | --- | --- |
+| `/scsigns help` | Show the commands you can use | `simplecloud.command.signs` |
+| `/scsigns list [page] [target]` | List the signs, optionally of one group or persistent server. Click a sign to teleport to it | `simplecloud.command.signs.list` |
+| `/scsigns add group <group>` | Turn the sign you look at into a sign for a group | `simplecloud.command.signs.add` |
+| `/scsigns add persistent <name>` | Turn the sign you look at into a sign for a persistent server | `simplecloud.command.signs.add` |
+| `/scsigns remove` | Remove the sign you look at | `simplecloud.command.signs.remove` |
+| `/scsigns remove <target>` | Remove all signs of a group or persistent server | `simplecloud.command.signs.remove.group` |
 
 ## Layouts
 
-Layouts define what a sign displays for a matching server state. The plugin ships layouts for `STARTING`, `OFFLINE`, `MAINTENANCE`, `FULL`, `EMPTY`, and `ONLINE`. Restart the server after editing a layout because the plugin reads layout files during startup.
+A layout decides what a sign shows for a server. Each layout is a file in `plugins/simplecloud-signs/layouts/`, and the plugin creates one for each rule on its first start.
 
-```yaml
-name: "online_default"
-rule: "ONLINE"
+```yaml layouts/online_default.yml
+name: 'online_default'
+rule: 'ONLINE'
 priority: 9
-behind-block: "LIME_CONCRETE"
-frame-update-interval: 1250
+glowing-text: true
+frame-update-interval: 1000
 
 frames:
   - lines:
-      - "<color:#22c55e>⚡</color>"
-      - "<group>-<numerical-id>"
-      - "<player-count>/<max-players>"
-      - "<color:#22c55e><b>ONLINE</b></color>"
+      - ''
+      - '<highlight><server-name>'
+      - '<success>ᴏɴʟɪɴᴇ <separator>· <muted><player-count>/<max-players>'
+      - ''
 ```
 
+The plugin uses the layout with the highest `priority` whose rule, type, and matcher fit the server.
+
 | Field | Description |
-| ----- | ----------- |
-| `name` | Unique layout name |
-| `rule` | Built-in rule name used to decide when the layout applies |
-| `priority` | Higher priority layouts win when multiple layouts match |
-| `type` | Optional target type: `ALL`, `GROUP`, or `PERSISTENT` |
-| `matcher` | Optional name matchers that limit which servers use the layout |
-| `serverName` | Optional proxy registration name; defaults to `%server-name%` |
-| `behind-block` | Optional block material placed behind a directional sign |
-| `frame-update-interval` | Animation interval in milliseconds |
-| `frames` | One or more four-line sign frames |
+| --- | --- |
+| `name` | Unique name of the layout |
+| `rule` | When the layout applies, see the next table |
+| `priority` | Higher values win when several layouts fit |
+| `type` | `ALL` (default), `GROUP`, or `PERSISTENT` |
+| `matcher` | Optional filter on the server name, see [Match server names](#match-server-names) |
+| `glowing-text` | Makes the text glow. Default: `false` |
+| `behind-block` | Optional block, such as `LIME_CONCRETE`, placed behind a wall sign |
+| `frame-update-interval` | Milliseconds per frame. Default: `500` |
+| `frames` | One or more frames with up to 4 `lines` each. Several frames play as an animation |
 
-## Placeholders
+| Rule | Applies when | Default priority |
+| --- | --- | --- |
+| `OFFLINE` | The sign has no server | 50 |
+| `MAINTENANCE` | The server has the property `maintenance: true` or `joinstate: maintenance` | 20 |
+| `FULL` | The server has as many players as its maximum | 11 |
+| `EMPTY` | The server is available and has no players | 10 |
+| `ONLINE` | The server is available | 9 |
+| `STARTING` | The server is starting | 6 |
 
-Use MiniMessage placeholder syntax inside layout lines.
+Changes to layouts, sign locations, and `messages.yml` apply a few seconds after you save them. Delete the `layouts` folder and restart to get the default layouts back.
 
-| Placeholder | Description |
-| ----------- | ----------- |
-| `<server-name>` | Group server name or persistent-server name |
-| `<group>` | Group name for group servers |
-| `<numerical-id>` | Numerical ID for group servers |
-| `<persistent-server>` | Persistent-server name |
-| `<server-id>` | Server UUID |
-| `<host>` | Serverhost ID |
-| `<ip>` | Server IP address |
-| `<port>` | Server port |
-| `<min-memory>` | Minimum memory in MB |
-| `<max-memory>` | Maximum memory in MB |
-| `<max-players>` | Maximum players |
-| `<player-count>` | Current player count |
-| `<state>` | Server state |
-| `<property:name>` | Custom server property named `name` |
-| `<property:name:default>` | Custom server property with a fallback value |
-| `<player_name>` | Player name when a player-specific update runs |
-| `<player_sender>` | Player's current server when available |
+### Placeholders
 
-## Server name patterns
+| Placeholder | Value |
+| --- | --- |
+| `<target>` | Name of the group or persistent server the sign belongs to. Also works on offline signs |
+| `<server-name>` | Server name, such as `bedwars-1`, or the persistent server's name |
+| `<group>`, `<numerical-id>` | Group name and number of a group server |
+| `<persistent-server>` | Name of the persistent server |
+| `<player-count>`, `<max-players>` | Current and maximum players |
+| `<state>` | State, such as `AVAILABLE` |
+| `<server-id>`, `<host>` | Server UUID and serverhost ID |
+| `<ip>`, `<port>` | Address |
+| `<min-memory>`, `<max-memory>` | Memory limits in MB |
+| `<property:name>` | A server property, or empty when it's not set |
+| `<property:name:default>` | A server property, or `default` when it's not set |
 
-The `serverName` field supports these replacement tokens:
+Layouts use [MiniMessage](https://docs.papermc.io/adventure/minimessage/) and the `palette` colors and `variables` from `messages.yml`, such as `<highlight>` or `<prefix>`.
 
-| Token | Description |
-| ----- | ----------- |
-| `%server-name%` | Default group server name or persistent-server name |
-| `%group%` | Group name |
-| `%numerical-id%` | Numerical ID |
-| `%persistent-server%` | Persistent-server name |
+The `<shine:text:base:highlight[:duration]>` tag moves a highlight across the text, such as `<shine:STARTING:#3B95FF:#CFE4FF>`. The duration is in milliseconds and defaults to `2000`.
 
-<Frame>
-  <img src="https://raw.githubusercontent.com/simplecloudapp/branding/refs/heads/main/media/plugin/signs/preview.png" alt="SimpleCloud signs in-game preview" />
-</Frame>
+### Match server names
+
+`matcher` limits a layout to certain servers by their name, such as a special layout for `bedwars-1`:
+
+```yaml layouts/bedwars_first.yml
+name: 'bedwars_first'
+rule: 'ONLINE'
+priority: 30
+matcher:
+  MATCH_ANY:
+    - operation: EQUALS
+      value: 'bedwars-1'
+frames:
+  - lines:
+      - ''
+      - '<gold><server-name>'
+      - '<muted><player-count>/<max-players>'
+      - ''
+```
+
+All entries under `MATCH_ALL` must match, and at least one entry under `MATCH_ANY` must match.
+
+| Operation | Matches when the name |
+| --- | --- |
+| `EQUALS`, `NOT_EQUALS` | Equals, or doesn't equal, the value |
+| `EQUALS_IGNORE_CASE` | Equals the value, ignoring case |
+| `CONTAINS`, `STARTS_WITH`, `ENDS_WITH` | Contains, starts with, or ends with the value |
+| `REGEX` | Contains a match of the regular expression |
+| `MATCHES_PATTERN` | Matches the regular expression as a whole |
+
+## Customize messages
+
+Command messages are in `plugins/simplecloud-signs/messages.yml`. The `palette` section defines colors such as `<brand>` or `<error>`, and every entry in `variables` becomes a tag such as `<prefix>`. Both also work in layouts.
 
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="The add or remove command cannot find the sign">
-    Look directly at the sign and stand within eight blocks of it before running the command.
+  <Accordion title="The command says to look at a sign">
+    Look directly at the sign from at most 8 blocks away. Commands that need a sign don't work from the console.
   </Accordion>
 
   <Accordion title="The sign stays offline">
-    Confirm that its target exists. A group sign also needs an eligible running server; a persistent-server sign needs that server to be active and registered on the proxy.
+    Check that the group or persistent server has a server that is starting or available. Every other sign of the group may already show one of its servers.
   </Accordion>
 
-  <Accordion title="A layout change does not appear">
-    Restart the server after editing a layout. The plugin reads layout files during startup.
+  <Accordion title="A layout doesn't show up">
+    Check the console for YAML errors, and check that no other fitting layout has a higher `priority`.
   </Accordion>
 </AccordionGroup>

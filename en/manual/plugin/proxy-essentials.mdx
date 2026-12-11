@@ -1,89 +1,45 @@
 ---
-title: 'Proxy Essentials'
-description: "Configure SimpleCloud MOTDs, tablists, join states, player counts, and proxy layouts"
-tag: 'Proxy'
+title: "Proxy Essentials"
+description: "Control who can join your network, and set up the server list, tab list, and player count"
+tag: "Proxy"
 ---
 
 ## Supported software
 
-| Software   | Plugin Support |
-| ---------- | -------------- |
-| Velocity   | Yes            |
-| BungeeCord | Yes            |
+| Software | Supported |
+| --- | --- |
+| Velocity | Yes |
+| BungeeCord | Yes |
 
 ## Install the plugin
 
 <Steps>
-  <Step title="Install the proxy plugins">
-    Download Proxy Essentials from [Modrinth](https://modrinth.com/plugin/proxy-essentials) and place it in the proxy template's `plugins/` folder. Standard SimpleCloud templates already include `simplecloud-api`; add it through the target's **Plugins** setting or the CLI if you use a custom template.
+  <Step title="Add the plugin to your proxy">
+    Add [Proxy Essentials](https://dash.simplecloud.app/plugin/install/proxy-essentials) to the plugins of your proxy. It needs `simplecloud-api`, which standard SimpleCloud templates already include.
   </Step>
 
-  <Step title="Generate the configuration">
-    Start a proxy once. Proxy Essentials creates its data directory in one of these locations:
+  <Step title="Start the proxy">
+    The plugin creates its files in `plugins/simplecloud-proxy-essentials/`:
 
-    | Software | Directory |
-    | -------- | --------- |
-    | Velocity | `plugins/proxy-essentials-velocity/` |
-    | BungeeCord | `plugins/proxy-essentials-bungeecord/` |
+    | File | Contains |
+    | --- | --- |
+    | `config.yml` | Join states, domains, player count, and tab list |
+    | `layout/*.yml` | Server list layouts, such as `public.yml` and `maintenance.yml` |
+    | `layout/server-icons/` | Server icons used by the layouts |
   </Step>
 
-  <Step title="Keep the generated files in the template">
-    For a group proxy, copy the generated plugin data directory from the running proxy back to the same path in its proxy template. Otherwise, changes made only in the temporary running directory disappear when that proxy stops.
-
-    See [Templates](/en/manual/setup/templates) for how to move generated files into a template. Template changes apply the next time the proxy starts.
-  </Step>
-
-  <Step title="Apply and verify changes">
-    Run `/scproxy reload` after editing files on a running proxy. If you edited its template instead, restart the proxy so it receives the changed files.
-
-    <Check>
-      The proxy console should show Proxy Essentials starting without configuration or Cloud API errors.
-    </Check>
+  <Step title="Keep your changes">
+    For a proxy group, copy `plugins/simplecloud-proxy-essentials/` from the running proxy into its template before the proxy stops. See [Templates](/en/manual/setup/templates).
   </Step>
 </Steps>
 
-<Note>
-  `/tab reload` belongs to a different tablist plugin and does not reload Proxy Essentials. Use `/scproxy reload` on the proxy.
-</Note>
-
-## Generated files
-
-| File | Purpose |
-| ---- | ------- |
-| `config.yml` | Join states, domain MOTD routes, kick handling, player count, and tablist settings |
-| `layout/*.yml` | Server list MOTD, icon, hover text, version, and slot layouts |
-| `layout/server-icons/*` | Server list icons used by layouts |
-| `placeholder.yml` | Ping color thresholds |
-| `messages.yml` | Kick and command messages |
+Changes to any file apply a few seconds after you save them. A file with YAML errors is reported in the console, and the previous version stays active.
 
 ## Join states
 
-A join state is a named access policy. The `joinstates` list in `config.yml` defines the available policies; the active state is stored on the selected SimpleCloud group or server instance.
-
-Join states can:
-
-- Require a permission to enter the proxy or a backend server
-- Require a separate permission to enter a full proxy network
-- Select a maintenance MOTD layout for the proxy
-- Apply to a complete group or one running server instance
-
-### Proxy groups and backend groups behave differently
-
-| Target | Effect |
-| ------ | ------ |
-| Proxy group | Controls entry to the network, checks the full-network permission, and can select a forced server list layout |
-| Backend group, such as `Lobby` | Controls whether players may connect or switch to those backend server instances |
-| One server instance, such as `Lobby-1` | Overrides access for only that running instance |
-
-<Info>
-  Setting the `Lobby` group to maintenance does not change the public network MOTD. Set the **proxy group** to maintenance when you want to restrict the whole network and show its maintenance layout.
-</Info>
-
-### Define join states
+A join state decides who may join. Each group, persistent server, and server has one, stored as its `joinstate` property. The plugin ships two:
 
 ```yaml config.yml
-version: '2'
-
 initial-state: public
 initial-layout: public
 
@@ -93,7 +49,6 @@ joinstates:
       join: ''
       full: 'simplecloud.proxy-essentials.join.full.public'
     forced-motd-layout: null
-
   - name: maintenance
     permission:
       join: 'simplecloud.proxy-essentials.join.maintenance'
@@ -101,390 +56,273 @@ joinstates:
     forced-motd-layout: maintenance
 ```
 
-| Setting | Behavior |
-| ------- | -------- |
-| `name` | Name used in `/scproxy joinstate` commands |
-| `permission.join` | Permission required to enter; an empty value allows everyone |
-| `permission.full` | Permission required to enter when the proxy group has reached its player limit |
-| `forced-motd-layout` | Fallback MOTD layout while this state is active on the proxy; `null` does not force one |
-| `initial-state` | Fallback for groups or server instances without a stored state; changing it does not switch existing groups |
-| `initial-layout` | Fallback MOTD layout when no stored or forced layout applies |
+| Option | Description |
+| --- | --- |
+| `name` | Name used in `/scproxy joinstate` |
+| `permission.join` | Permission to join. Leave it empty to allow every player |
+| `permission.full` | Permission to join the network while it's full |
+| `forced-motd-layout` | Server list layout shown while the proxy has this state, or `null` |
+| `initial-state` | State for groups, persistent servers, and servers that don't have one yet |
+| `initial-layout` | Server list layout when nothing else applies |
 
-Run `/scproxy reload` after adding or changing state definitions. Reloading a definition does not activate it.
+What a state restricts depends on where you set it:
 
-### Activate maintenance for the network
+| Set on | Effect |
+| --- | --- |
+| Your proxy group | Who may join the network, and which server list layout it shows |
+| Another group, such as `lobby` | Who may join or switch to its servers |
+| One server, such as `lobby-1` | Who may join or switch to only that server |
+| A persistent server | Who may join or switch to it |
 
-Assume the proxy group is named `Proxy`:
+The network is full when the players on all proxies of your proxy group reach the group's maximum players. Players without `permission.full` are then kicked with `kick.network-full`.
+
+<Note>
+  A state that doesn't exist in `joinstates` blocks everyone. The console names the missing state, so add it or set another one.
+</Note>
+
+### Turn on maintenance
 
 <Steps>
-  <Step title="Configure the maintenance state">
-    Set `forced-motd-layout: maintenance` on the state and make sure `layout/maintenance.yml` exists with `motd.enabled: true`.
-  </Step>
-
-  <Step title="Reload the files">
-    Run `/scproxy reload` on the proxy.
-  </Step>
-
-  <Step title="Set the state on the proxy group">
+  <Step title="Set the state on your proxy group">
     ```text
-    /scproxy joinstate set Proxy maintenance
+    /scproxy joinstate set group proxy maintenance
     ```
 
-    The group command stores the state on the group and its currently running server instances. Instances without their own state fall back to the group state.
+    This sets the state on the group and all of its running proxies. New proxies of the group start with it too.
   </Step>
 
-  <Step title="Verify the active state">
+  <Step title="Check the result">
     ```text
-    /scproxy joinstate info Proxy
+    /scproxy joinstate info group proxy
     ```
 
-    Players now need `simplecloud.proxy-essentials.join.maintenance` to enter. Refresh the Minecraft multiplayer list to see the maintenance MOTD.
+    <Check>
+      Players without `simplecloud.proxy-essentials.join.maintenance` can't join, and the server list shows the maintenance layout.
+    </Check>
   </Step>
 
   <Step title="Open the network again">
     ```text
-    /scproxy joinstate set Proxy public
+    /scproxy joinstate set group proxy public
     ```
   </Step>
 </Steps>
 
-To restrict only a backend group or one server instance, use for example:
+To restrict only some servers, set the state on their group, on one server by number, or on a persistent server:
 
 ```text
-/scproxy joinstate set Lobby maintenance
-/scproxy joinstate set Lobby 1 maintenance
+/scproxy joinstate set group lobby maintenance
+/scproxy joinstate set group lobby maintenance 1
+/scproxy joinstate set ps survival maintenance
 ```
 
-The first command changes the complete `Lobby` group and its running server instances. The second changes only `Lobby-1`.
+### Servers outside SimpleCloud and the whitelist
 
-### MOTD layout priority
+Servers that SimpleCloud doesn't manage use `initial-state`. Give them their own state with `external-server-joinstates`, keyed by the server name on the proxy:
 
-The proxy resolves its server list layout in this order:
+```yaml config.yml
+external-server-joinstates:
+  queue-limbo: public
 
-1. A valid layout stored on the proxy instance or group by `/scproxy layout set`
-2. The active join state's `forced-motd-layout`
-3. `initial-layout`
+whitelist:
+  enabled: true
+  players:
+    - Notch
+    - 069a79f4-44e9-4726-a5be-fca90e38aaf5
+```
 
-A layout stored with `/scproxy layout set` takes priority over `forced-motd-layout`. If maintenance activates but the MOTD stays public, check `/scproxy layout info <proxy-group>`. Either manage the layout explicitly with `/scproxy layout set` when changing states, or avoid pinning a layout when join states should switch it automatically.
-
-The `whitelist` block currently present in the generated `config.yml` is not evaluated by the join checks. Use `permission.join` for administrator or maintenance access.
+Players on an enabled `whitelist` skip every join state and the full check. Use it only for administrators or emergency access, and permissions for everyone else.
 
 ## Server list layouts
 
-Each file in `layout/` is one selectable server list layout. The file name is its layout name, so `layout/maintenance.yml` is referenced as `maintenance`.
+Each file in `layout/` is a layout that decides how your network looks in the multiplayer server list. The file name is the layout name, so `layout/maintenance.yml` is `maintenance`.
 
 ```yaml layout/public.yml
-config-version: '2'
-
 motd:
   enabled: true
-  update-type: RANDOM # RANDOM or QUEUE
+  update-type: RANDOM
   layouts:
     - name: public
-      line1: '<color:#0ea5e9>A simplecloud.app network'
-      line2: ' '
+      line1: '<center><brand><smallcaps><env:SIMPLECLOUD_NETWORK_DISPLAY_NAME:SimpleCloud></smallcaps></center>'
+      line2: '<center><muted>A network powered by simplecloud.app</center>'
 
 server-icon:
   enabled: true
-  file: simplecloud.png
+  file: 'simplecloud.png'
 
 player-list:
   enabled: true
   player-list:
     - ''
-    - 'simplecloud.app'
+    - '<muted>simplecloud.app'
     - ''
 
 version:
   name:
     enabled: false
-    text: Example
+    text: 'Example'
   slots:
     enabled: true
-    type: REAL # REAL, FAKE, or DYNAMIC
-    fake-slots: 100
-    dynamic-player-range: 5
+    type: REAL
 ```
 
-`RANDOM` selects a random MOTD entry on each server list ping. `QUEUE` cycles through the configured entries. Place icon files in `layout/server-icons/`.
+| Option | Description |
+| --- | --- |
+| `motd.enabled` | Set to `false` to leave the whole server list entry to the proxy or another plugin |
+| `motd.layouts` | One or more MOTDs with two lines each. Wrap a line in `<center>` to center it |
+| `motd.update-type` | `RANDOM` picks a random MOTD, `QUEUE` shows them in order |
+| `motd.update-time` | Ticks until the next MOTD. Without it, the MOTD changes on every ping. `0` always shows the first one |
+| `server-icon.file` | A 64×64 PNG in `layout/server-icons/` |
+| `player-list.player-list` | Lines shown when hovering the player count |
+| `version.name` | Text shown instead of the player count, such as `<warning>Maintenance` |
+| `version.slots.type` | `REAL` shows the maximum players of the counted groups, `FAKE` shows `fake-slots`, `DYNAMIC` shows the online players plus `dynamic-player-range` |
+| `version.slots.enabled` | Set to `false` to keep the maximum players the proxy reports |
 
-Use `/scproxy layout set <group> <layout>` only when you want to pin a layout independently of join-state changes.
+The proxy picks its layout in this order:
 
-## MOTD by domain
+1. The layout of a matching [domain](#show-a-layout-per-domain).
+2. The `forced-motd-layout` of the proxy's join state.
+3. The layout set with `/scproxy layout set` on the proxy or its group.
+4. `initial-layout`.
 
-Show a different server list layout to players based on the hostname they connected with, for example when multiple domains point at the same proxy.
+### Show a layout per domain
 
-Add routes to the `domains` list in `config.yml`:
+`domains` shows a different layout depending on the hostname players ping, based on the join state of a group or persistent server:
 
 ```yaml config.yml
 domains:
-  - domain: play.example.com
-    target: Lobby
+  - domain: 'play.example.com'
+    target: lobby
     rules:
-      - state: public
-        layout: lobby-public
       - state: maintenance
         layout: lobby-maintenance
-
-  - domain: citybuild.example.com
-    target: Citybuild
+  - domain: 'survival.example.com'
+    target: survival
     rules:
       - state: public
-        layout: citybuild
+        layout: survival
 ```
 
-Players connecting through `play.example.com` see the layout selected by the join state of the scalable `Lobby` group; players connecting through `citybuild.example.com` see the layout selected by the join state of the persistent `Citybuild` server.
-
-| Setting | Behavior |
-| ------- | -------- |
-| `domain` | Complete hostname a client must connect with, case-insensitive |
-| `target` | Group or persistent server whose join state selects the layout for this domain |
-| `rules` | List that maps a join state on `target` to a [layout](#server-list-layouts) name in `layout/` |
-
-- **Exact matching:** `domain` must be the complete hostname, such as `play.example.com`. Wildcards and subdomains, such as `*.example.com`, are not supported.
-- **Target scope:** `target` names a group or a persistent server, not a single server instance such as `Lobby-1`.
-- **Layout resolution:** for a matching `domain`, the proxy uses the `rules` entry whose `state` matches the current join state on `target`. If that rule's `layout` does not exist, it falls back to that join state's global `forced-motd-layout`, then to `initial-layout`.
-- **Default target:** a hostname without a matching `domain`, or a route where none of the above resolves, falls back to the standard **MOTD layout priority** described above.
-- **Live updates:** routes recompute automatically when `target`'s join state changes. Run `/scproxy reload` after adding or editing entries in `domains` so the new routes take effect.
+For a matching `domain`, the proxy uses the `rules` entry for the target's current state. Without one, it uses the state's `forced-motd-layout`, then `initial-layout`. The `domain` must be the complete hostname, ignoring case, and wildcards aren't supported.
 
 <Info>
-  This only changes the server list MOTD. To also send players who connect through a domain to a specific server, combine it with [Server Connection's subdomain routing](/en/manual/plugin/server-connection#subdomain-routes).
+  Domains only change the server list. To also send players to a server by hostname, use [Server Connection](/en/manual/plugin/server-connection#route-players-by-hostname).
 </Info>
 
-## Tablist
-
-Tablist entries live in `config.yml`. Their `name` is matched against the backend server on which each player is currently connected.
-
-The first matching rule is used in this order:
-
-1. Exact server name, case-insensitive
-2. First configured prefix, such as `Lobby` for `Lobby-1`
-3. `*`
-4. `global`
+## Tab list
 
 ```yaml config.yml
 tablist:
-  - name: Lobby
+  - name: lobby
     layout:
-      - header: '<green>Lobby'
-        footer: '<gray>You are connected to <server_name>'
-      - header: '<yellow>SimpleCloud'
-        footer: '<gray><online_players> players online'
-    update-time: 20
+      - header: '<br><brand>My Network<br>'
+        footer: '<br><muted>You are on <highlight><server_name><br>'
+      - header: '<br><brand>My Network<br>'
+        footer: '<br><highlight><online_players> <muted>players online<br>'
+    update-time: 100
 
   - name: global
     layout:
-      - header: '<color:#0ea5e9>SimpleCloud'
-        footer: '<gray>Network'
+      - header: '<br><brand><smallcaps><env:SIMPLECLOUD_NETWORK_DISPLAY_NAME:SimpleCloud></smallcaps><br>'
+        footer: '<br><highlight><online_players> <muted>Online<br>'
     update-time: 20
 ```
 
-Multiple `layout` entries under the same name rotate automatically. Currently, the lowest `update-time` from all tablist entries becomes one global interval for every entry. Use the same value for all entries and restart the proxy after changing it, because `/scproxy reload` does not recreate the scheduled task.
+Each player gets the first entry that fits the server they're on:
+
+1. An entry whose `server-name-matcher` matches the server name.
+2. An entry whose `name` equals the server name, ignoring case.
+3. An entry whose `name` the server name starts with, such as `lobby` for `lobby-1`.
+4. The entry named `*`, then the one named `global`.
+
+Several `layout` entries take turns every `update-time` ticks, and `update-time: 0` always shows the first one. To leave the tab list to another plugin, set `tablist: []`.
+
+`server-name-matcher` takes an `operation`, a `value`, and `negate`, with the same operations as [Server Connection](/en/manual/plugin/server-connection#connections):
+
+```yaml config.yml
+tablist:
+  - name: bedwars
+    server-name-matcher:
+      operation: REGEX
+      value: 'bedwars-\d+'
+      negate: false
+    layout:
+      - header: '<br><gold>BedWars<br>'
+        footer: ''
+    update-time: 20
+```
 
 ## Player count
 
-The displayed count includes all proxies in the current proxy group. You can add other groups and persistent servers.
+By default, the server list and `<online_players>` show the players on all proxies of your proxy group.
 
 ```yaml config.yml
 player-count:
   enabled: true
-  additional-groups:
-    - ExternalProxyGroup
-  additional-persistent-servers:
-    - EventProxy
-  update-time: 20
-```
-
-The update interval is measured in ticks.
-
-## Backend kick handling
-
-```yaml config.yml
-show-kick-reason: false
-```
-
-- `false` keeps the proxy's normal fallback behavior after a backend kick.
-- `true` disconnects the player from the proxy with the backend's kick reason instead of sending them to a fallback server.
-
-## Text formatting
-
-Proxy Essentials uses [MiniMessage](https://docs.papermc.io/adventure/minimessage/) for MOTDs, tablists, and messages. Use tags such as `<red>`, `<color:#0ea5e9>`, `<bold>`, and `<br>`.
-
-Legacy `&` and `§` color codes are not supported.
-
-## Commands
-
-| Command | Description |
-| ------- | ----------- |
-| `/scproxy` | Show available Proxy Essentials commands |
-| `/scproxy help` | Show command help |
-| `/scproxy reload` | Reload `config.yml`, `placeholder.yml`, `messages.yml`, and all MOTD layouts |
-| `/scproxy joinstate help` | Show join-state commands |
-| `/scproxy joinstate info <group>` | Show the stored state for a group |
-| `/scproxy joinstate info <group> <id>` | Show the effective state for one server instance |
-| `/scproxy joinstate set <group> <joinstate>` | Set a state on a group and its running server instances |
-| `/scproxy joinstate set <group> <id> <joinstate>` | Set a state on one server instance |
-| `/scproxy layout help` | Show layout commands |
-| `/scproxy layout info` | Show `initial-layout` |
-| `/scproxy layout info <group>` | Show the layout stored or resolved for a group |
-| `/scproxy layout set <group> <layout>` | Store a layout on a group and its running server instances |
-
-## Placeholders
-
-| Placeholder | Context | Description |
-| ----------- | ------- | ----------- |
-| `<online_players>` | MOTD, tablist | Aggregated online player count |
-| `<max_players>` | MOTD, tablist | Maximum player count from the selected slot mode |
-| `<date:FORMAT>` | MOTD, tablist | Current date and time using a MiniMessage date pattern |
-| `<env:NAME>` | MOTD, tablist | Environment variable value |
-| `<env:NAME:default>` | MOTD, tablist | Environment variable value with a fallback |
-| `<server_name>` | Tablist | Player's current backend server |
-| `<ping>` | Tablist | Player ping with the configured threshold color |
-
-<Warning>
-  Do not expose tokens, passwords, or other secrets through `<env:NAME>`. MOTDs are public, and tablist content is visible to connected players.
-</Warning>
-
-Configure `<ping>` colors in `placeholder.yml`:
-
-```yaml placeholder.yml
-pingColors:
-  - ping: 0
-    color: '<green>'
-  - ping: 100
-    color: '<gold>'
-  - ping: 200
-    color: '<dark_red>'
-```
-
-## Permissions
-
-| Permission | Description |
-| ---------- | ----------- |
-| `simplecloud.proxy-essentials.command.help` | Use `/scproxy`, `/scproxy help`, and `/scproxy reload` |
-| `simplecloud.proxy-essentials.command.joinstate.help` | View join-state help |
-| `simplecloud.proxy-essentials.command.joinstate.info` | View join states |
-| `simplecloud.proxy-essentials.command.joinstate.set` | Change join states |
-| `simplecloud.proxy-essentials.command.layout.help` | View layout help |
-| `simplecloud.proxy-essentials.command.layout.info` | View layout assignments |
-| `simplecloud.proxy-essentials.command.layout.set` | Change a group's MOTD layout |
-| `simplecloud.proxy-essentials.join.maintenance` | Default permission to enter during maintenance |
-| `simplecloud.proxy-essentials.join.full.public` | Default permission to enter a full public network |
-
-The last two permissions are defaults from `config.yml`; you can replace them with permissions from your own permission scheme.
-
-## Choose which features Proxy Essentials manages
-
-Proxy Essentials does not have to manage every feature at once. For example, you can use its join states while another proxy plugin provides the MOTD or tablist. Configure one provider for each feature so plugins do not overwrite each other's output.
-
-| Feature | How Proxy Essentials controls it |
-| ------- | -------------------------------- |
-| Join restrictions | Active Joinstate on each proxy or backend group |
-| Server list response | `motd.enabled` in the selected `layout/*.yml` files |
-| Tablist header and footer | The `tablist` list in `config.yml` |
-| Aggregated player count | `player-count.enabled` in `config.yml` |
-| Backend kick override | `show-kick-reason` in `config.yml` |
-
-### Use another MOTD plugin
-
-Set `motd.enabled` to `false` in every layout that the proxy can select:
-
-```yaml layout/public.yml
-motd:
-  enabled: false
-```
-
-Repeat this setting in layouts such as `maintenance.yml`, then run `/scproxy reload`. Proxy Essentials now leaves the complete ping response unchanged, including its description, icon, hover list, displayed version, and slots.
-
-The replacement MOTD plugin must run on the proxy. A plugin installed only on a Lobby or another backend does not receive the network's public server list ping.
-
-### Use another tablist plugin
-
-Use an empty list in `config.yml`:
-
-```yaml config.yml
-tablist: []
-```
-
-Run `/scproxy reload`. Proxy Essentials then stops sending tablist headers and footers. Players may need to reconnect before content sent previously disappears or is replaced by the other plugin.
-
-`update-time: 0` only disables scheduled tablist updates when the proxy starts; it does not reliably hand the feature to another plugin. Use `tablist: []` instead.
-
-### Stop restricting joins
-
-Join states have no global `enabled` setting. Set every affected proxy and backend group back to an unrestricted state such as `public`:
-
-```text
-/scproxy joinstate set Proxy public
-/scproxy joinstate set Lobby public
-```
-
-Make sure that state's `permission.join` is empty:
-
-```yaml config.yml
-- name: public
-  permission:
-    join: ''
-    full: 'simplecloud.proxy-essentials.join.full.public'
-  forced-motd-layout: null
-```
-
-### Stop aggregating player counts
-
-```yaml config.yml
-player-count:
-  enabled: false
+  network: false
   additional-groups: []
   additional-persistent-servers: []
   update-time: 20
 ```
 
-Run `/scproxy reload`. The local proxy count remains available, but Proxy Essentials no longer adds players from the rest of the proxy group or additional targets.
+| Option | Description |
+| --- | --- |
+| `enabled` | Set to `false` to show only the players on this proxy |
+| `network` | Show the players of the whole network instead |
+| `additional-groups`, `additional-persistent-servers` | Count the players of these proxy groups and persistent proxies as well |
+| `update-time` | Ticks between two counts. `0` counts once on startup |
 
-### Keep standard fallback handling
+The maximum players are the sum of the maximum players of all counted groups and persistent servers.
 
-```yaml config.yml
-show-kick-reason: false
-```
+## Placeholders and formatting
 
-Run `/scproxy reload`. The proxy can then handle backend kicks with its normal fallback behavior.
+All texts use [MiniMessage](https://docs.papermc.io/adventure/minimessage/). Legacy codes like `&a` don't work.
 
-### Stop using Proxy Essentials
+| Placeholder | Works in | Value |
+| --- | --- | --- |
+| `<online_players>`, `<max_players>` | Everywhere | Counted players and maximum players |
+| `<server_name>` | Tab list | Server the player is on |
+| `<ping>` | Tab list | The player's ping, colored by its value |
+| `<date>`, `<time>` | Everywhere | Current date and time in `format.date` and `format.time` |
+| `<date:'pattern'>` | Everywhere | Current date in another format, such as `<date:'HH:mm'>` |
+| `<env:NAME>`, `<env:NAME:default>` | Everywhere | An environment variable, with an optional default |
+| `<smallcaps>text</smallcaps>` | Everywhere | Writes the text in small capitals, such as `ᴍʏ ɴᴇᴛᴡᴏʀᴋ` |
+| `<center>line</center>` | MOTD | Centers a line |
 
-Remove the Proxy Essentials JAR from all matching proxy templates and restart the proxies. Keep `simplecloud-api` installed if another plugin depends on it.
+## Commands
+
+| Command | Description | Permission |
+| --- | --- | --- |
+| `/scproxy` or `/scproxy help` | Show the commands you can use | `simplecloud.proxy-essentials.command.help` |
+| `/scproxy joinstate list` | List the join states in `config.yml` | `simplecloud.proxy-essentials.command.joinstate.info` |
+| `/scproxy joinstate info` | Show the state of every group and persistent server | `simplecloud.proxy-essentials.command.joinstate.info` |
+| `/scproxy joinstate info <group\|ps> <target> [id]` | Show the state of a group, a server of it, or a persistent server | `simplecloud.proxy-essentials.command.joinstate.info` |
+| `/scproxy joinstate set <group\|ps> <target> <joinstate> [id]` | Set the state of a group and its servers, one server, or a persistent server | `simplecloud.proxy-essentials.command.joinstate.set` |
+| `/scproxy layout info [group]` | Show `initial-layout`, or the layout of a group | `simplecloud.proxy-essentials.command.layout.info` |
+| `/scproxy layout set <group> <layout>` | Set the layout of a group and its servers | `simplecloud.proxy-essentials.command.layout.set` |
+
+`/scproxy joinstate help` and `/scproxy layout help` need `simplecloud.proxy-essentials.command.joinstate.help` and `simplecloud.proxy-essentials.command.layout.help`.
 
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="The plugin or its configuration does not appear">
-    Confirm that Proxy Essentials and `simplecloud-api` are in the **proxy** template, then restart a matching proxy. Check the proxy console and the platform-specific data directory listed under **Install the plugin**. Installing the JAR on a Lobby does not load the proxy plugin.
+  <Accordion title="Nobody can join">
+    Check the console for a join state that doesn't exist in `joinstates`, then add it or set another state with `/scproxy joinstate set`.
   </Accordion>
 
-  <Accordion title="A reload command changes nothing">
-    Use `/scproxy reload`, not `/tab reload`. Confirm that you edited the files belonging to the running proxy. Changes made only in a template require a proxy restart; changes made only in a temporary running group instance disappear when it stops.
+  <Accordion title="Maintenance is on, but the server list doesn't change">
+    Set the state on your proxy group, not on a server group. Then check that its `forced-motd-layout` names a file in `layout/` with `motd.enabled: true`.
   </Accordion>
 
-  <Accordion title="Another plugin's tablist keeps being overwritten">
-    Follow **Use another tablist plugin** above, then check for any other proxy or backend plugin that sends tablist headers and footers.
+  <Accordion title="A domain shows the normal layout">
+    Check that players use the exact hostname from `domain`, and that `target` is the name of a group or persistent server.
   </Accordion>
 
-  <Accordion title="Maintenance is active, but the public MOTD does not change">
-    Confirm that you changed the proxy group rather than only a backend group. Check that the state's `forced-motd-layout` names an existing file with `motd.enabled: true`. Then check `/scproxy layout info <proxy-group>`: a layout stored with `/scproxy layout set` has higher priority than the join-state layout.
+  <Accordion title="Another plugin's tab list or MOTD is overwritten">
+    Set `tablist: []` in `config.yml`, or `motd.enabled: false` in every file in `layout/`.
   </Accordion>
 
-  <Accordion title="A domain always shows the default MOTD instead of its route">
-    Confirm the DNS record for the domain points at this proxy and that the player connected with the exact hostname in `domain`; matching is case-insensitive but does not support wildcards or subdomains. Check that `target` is a group or persistent server name, not a single server instance. Confirm the current join state on `target` has a matching entry in `rules`, and that its `layout` names an existing file. Run `/scproxy reload` after editing `domains`.
-  </Accordion>
-
-  <Accordion title="The MOTD is still controlled by Proxy Essentials">
-    Follow **Use another MOTD plugin** above and confirm that every selectable layout has been updated. A backend Lobby plugin cannot control the public proxy ping; use a compatible proxy MOTD plugin instead.
-  </Accordion>
-
-  <Accordion title="Colors appear as literal characters">
-    Replace legacy `&` or `§` codes with MiniMessage tags such as `<green>` or `<color:#22c55e>`, then reload the configuration.
+  <Accordion title="Colors show up as characters">
+    Replace legacy codes like `&a` with MiniMessage tags like `<green>`.
   </Accordion>
 </AccordionGroup>
-
-<Frame>
-  <img src="https://github.com/simplecloudapp/branding/blob/main/media/plugin/proxy-essentials/server-info.png?raw=true" alt="Proxy Essentials server list MOTD example" />
-</Frame>

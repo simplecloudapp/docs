@@ -1,15 +1,13 @@
 ---
-title: 'API für Gruppen'
-description: 'Erstelle, suche, aktualisiere und lösche Servergruppen'
+title: 'Groups API'
+description: 'Gruppen erstellen, abfragen, aktualisieren, skalieren und löschen'
 ---
 
 ## Gruppe erstellen
 
-Eine Gruppe verwendet für jeden erstellten Server dieselbe Software, dieselben Ressourcen und dasselbe Skalierungsverhalten.
+Eine Gruppe startet Server aus demselben Blueprint und skaliert sie hoch und runter. Die Beispiele nutzen den gemeinsamen `CloudApi`-Client aus der [Installation](/de/developer/installation).
 
-Die Beispiele verwenden den unter [Installation](/de/developer/installation) erstellten gemeinsamen `CloudApi`-Client und gehören in die Methoden deines Plugins.
-
-Dieses Beispiel erstellt eine Paper-Lobby-Gruppe und ihren Blueprint. SimpleCloud hält eine Lobby in Betrieb und kann die Gruppe auf bis zu drei Server skalieren. Dabei werden 20 verfügbare Spielerplätze vorgehalten.
+Das Beispiel erstellt eine Paper-Lobby-Gruppe mit eigenem Blueprint. SimpleCloud hält mindestens eine Lobby am Laufen und startet bis zu drei Server, damit immer 20 Slots frei sind.
 
 ```java
 CreateGroupRequest request = CreateGroupRequest.builder()
@@ -32,334 +30,238 @@ CreateGroupRequest request = CreateGroupRequest.builder()
     .build();
 
 api.group().createGroup(request)
-    .thenAccept(group -> System.out.println(
-        "Gruppe " + group.getName() + " mit ID " + group.getServerGroupId() + " erstellt"
-    ));
+    .thenAccept(group -> logger.info("Created " + group.getName()));
 ```
 
-Der Gruppenname wird auch für den neuen Blueprint verwendet. Um stattdessen einen vorhandenen Blueprint zu verwenden, ersetze `createBlueprint(...)` durch:
+Der neue Blueprint bekommt den Namen der Gruppe. Um einen bestehenden [Blueprint](/de/developer/api/blueprints) zu nutzen, setzt du statt `createBlueprint` eine Source:
 
 ```java
 .source(SourceConfig.builder()
     .type(SourceType.BLUEPRINT)
-    .blueprint("blueprint-uuid")
+    .blueprint("blueprint-id")
     .build())
 ```
 
-Lege nicht gleichzeitig `createBlueprint` und einen vorhandenen Blueprint oder eine Image-Quelle fest.
-
 <Accordion title="Felder von CreateGroupRequest">
-  <ParamField body="name" type="string" required>
-    Verwende bis zu 100 ASCII-Buchstaben, Ziffern, Unterstriche oder Bindestriche (`[A-Za-z0-9_-]`). Gruppennamen sind innerhalb des Netzwerks eindeutig.
-
-    Beim Abgleich wird die Groß- und Kleinschreibung nicht berücksichtigt, sodass `Lobby` und `lobby` dieselbe Gruppe bezeichnen. Beim Erstellen oder Umbenennen auf eine reine Variante der Groß- und Kleinschreibung gibt die API `409 Conflict` zurück.
-
-    Eine Gruppe und ein persistenter Server dürfen denselben Namen haben.
+  <ParamField body="name" type="String" required>
+    Bis zu 100 Buchstaben, Ziffern, Unterstriche oder Bindestriche. Namen sind eindeutig und case-insensitive, `Lobby` und `lobby` sind also dieselbe Gruppe. Eine Gruppe und ein persistenter Server dürfen gleich heißen.
   </ParamField>
 
   <ParamField body="type" type="GroupServerType">
-    `SERVER` für Gameserver oder `PROXY` für Proxys. Der Standardwert ist `SERVER`.
+    `SERVER` für Gameserver oder `PROXY` für Proxys. Standard ist `SERVER`.
   </ParamField>
 
-  <ParamField body="minMemory" type="integer | null">
-    Minimaler Arbeitsspeicher in MB.
+  <ParamField body="minMemory, maxMemory" type="Integer">
+    Arbeitsspeicher pro Server in MB.
   </ParamField>
 
-  <ParamField body="maxMemory" type="integer | null">
-    Maximaler Arbeitsspeicher in MB.
+  <ParamField body="maxPlayers" type="Integer">
+    Spielerlimit pro Server. Standard ist `50`.
   </ParamField>
 
-  <ParamField body="maxPlayers" type="integer">
-    Spielerlimit pro Server. Der Standardwert ist `50`.
+  <ParamField body="active" type="Boolean">
+    Ob die Gruppe Server starten darf. Standard ist `true`.
   </ParamField>
 
-  <ParamField body="active" type="boolean">
-    Legt fest, ob die Gruppe Server erstellen darf. Der Standardwert ist `true`.
-  </ParamField>
-
-  <ParamField body="priority" type="integer | null">
+  <ParamField body="priority" type="Integer">
     Priorität der Gruppe.
   </ParamField>
 
-  <ParamField body="deployment" type="DeploymentConfig | null">
-    Einstellungen zur Auswahl des Hosts.
+  <ParamField body="deployment" type="DeploymentConfig">
+    Auf welchen Serverhosts die Server der Gruppe laufen dürfen, als `WHITELIST` oder `BLACKLIST` von Hosts mit Prioritäten.
   </ParamField>
 
-  <ParamField body="scaling" type="ScalingConfig | null">
-    Minimale und maximale Serveranzahl sowie Skalierungsverhalten.
+  <ParamField body="scaling" type="ScalingConfig">
+    Wie viele Server die Gruppe betreibt. Siehe [Scaling](#scaling).
   </ParamField>
 
-  <ParamField body="source" type="SourceConfig | null">
-    Vorhandener Blueprint oder vorhandenes Container-Image, den beziehungsweise das die Gruppe verwendet.
+  <ParamField body="source" type="SourceConfig">
+    Bestehender Blueprint oder Container-Image. Nicht zusammen mit `createBlueprint` nutzen.
   </ParamField>
 
-  <ParamField body="createBlueprint" type="CreateBlueprintRequest | null">
-    Blueprint, der gemeinsam mit der Gruppe erstellt wird.
+  <ParamField body="createBlueprint" type="CreateBlueprintRequest">
+    Blueprint, der zusammen mit der Gruppe erstellt wird.
   </ParamField>
 
-  <ParamField body="workflows" type="WorkflowsConfig | null">
-    Lebenszyklus- und manuelle Workflows.
+  <ParamField body="workflows" type="WorkflowsConfig">
+    Workflows, die beim Start oder Stop eines Servers laufen, und Workflows, die du manuell ausführen kannst.
   </ParamField>
 
-  <ParamField body="properties" type="Map<String, Object> | null">
-    Benutzerdefinierte Gruppeneigenschaften.
+  <ParamField body="properties" type="Map<String, Object>">
+    Eigene Daten für deine Plugins.
   </ParamField>
 
-  <ParamField body="tags" type="List<String> | null">
-    Tags zum Organisieren und Filtern von Gruppen.
+  <ParamField body="tags" type="List<String>">
+    Tags, um Gruppen zu ordnen und zu filtern.
   </ParamField>
 </Accordion>
 
-## Gruppen suchen
-
-Suche eine Gruppe anhand ihres Namens oder ihrer ID:
+## Gruppen finden
 
 ```java
 api.group().getGroupByName("lobby")
-    .thenAccept(group -> System.out.println(group.getServerGroupId()));
+    .thenAccept(group -> logger.info(group.getServerGroupId()));
 
-api.group().getGroupById("group-uuid")
-    .thenAccept(group -> System.out.println(group.getName()));
+api.group().findGroupByName("event")
+    .thenAccept(group -> logger.info(group.isPresent() ? "Event is set up" : "No event group"));
 ```
 
-Das zurückgegebene Future schlägt fehl, wenn die Gruppe nicht vorhanden ist. Bei der Suche nach Namen wird die Groß- und Kleinschreibung nicht berücksichtigt.
+`getGroupByName` und `getGroupById` schlagen mit `NOT_FOUND` fehl, wenn keine Gruppe passt. `findGroupByName` und `findGroupById` liefern stattdessen ein leeres `Optional`.
 
-Verwende `GroupQuery`, um die Gruppenliste nach Typ, Tag oder Ergebnislimit zu filtern:
+Mit einer `GroupQuery` filterst du die Liste der Gruppen:
 
 ```java
 GroupQuery query = GroupQuery.create()
     .filterByType(GroupServerType.SERVER)
-    .filterByTag("production")
-    .limit(25);
+    .filterByTags("minigame")
+    .filterByActive(true);
 
 api.group().getAllGroups(query)
-    .thenAccept(groups -> groups.forEach(group ->
-        System.out.println(group.getName())
-    ));
+    .thenAccept(groups -> groups.forEach(group -> logger.info(group.getName())));
 ```
 
-Rufe `getAllGroups()` ohne Abfrage auf, um alle Gruppen zurückzugeben.
+Eine Query kann auch nach Name und Blueprint-ID filtern und mit `limit` und `offset` paginieren. `getAllGroups()` ohne Query gibt alle Gruppen zurück.
 
 ## Gruppe aktualisieren
 
-`UpdateGroupRequest` ändert nur die von dir festgelegten Felder:
+`updateGroup` ändert nur die Felder, die du setzt:
 
 ```java
 UpdateGroupRequest update = UpdateGroupRequest.builder()
     .maxPlayers(120)
     .build();
 
-api.group().updateGroup("group-uuid", update)
-    .thenAccept(group -> System.out.println("Gruppe " + group.getName() + " aktualisiert"));
+api.group().updateGroup("group-id", update);
 ```
 
-Du kannst `name`, `type`, `minMemory`, `maxMemory`, `maxPlayers`, `active`, `priority`, `deployment`, `scaling`, `source`, `workflows`, `properties` und `tags` aktualisieren.
-
-Gib beim Aktualisieren eines verschachtelten Objekts wie `ScalingConfig` alle Werte an, die es enthalten soll. Verwende die folgenden Methoden für Eigenschaften, wenn du nur einzelne Eigenschaften zusammenführen möchtest.
+Ein verschachteltes Objekt wie `ScalingConfig` ersetzt das gespeicherte komplett, setz also alle Werte, die erhalten bleiben sollen. `replaceGroup` ersetzt die ganze Konfiguration und setzt nicht gesetzte Felder auf ihre Standardwerte zurück.
 
 <Warning>
-  Der Controller prüft die Skalierung der Gruppe bei jeder Aktualisierung, auch wenn deine Anfrage `scaling` nicht ändert. Überschreitet eine gespeicherte Gruppe die [Skalierungsgrenzen](#referenz-zum-gruppenmodell), schlägt jede Aktualisierung mit `400 Bad Request` fehl, bis du `scaling` innerhalb der Grenzen setzt. Du kannst die korrigierte `scaling` in derselben Anfrage mitsenden.
+  Der Controller prüft bei jedem Update das Scaling der Gruppe. Verletzt eine gespeicherte Gruppe die [Scaling-Limits](#scaling), schlägt jedes Update mit `INVALID_REQUEST` fehl, bis derselbe Request auch `scaling` korrigiert.
 </Warning>
 
-## Gruppeneigenschaften verwalten
+## Properties speichern
 
-Gruppeneigenschaften speichern benutzerdefinierte Daten für deine Plugins. Aktualisierungen werden mit der vorhandenen Map zusammengeführt.
-
-```java
-Map<String, Object> properties = Map.of(
-    "gameMode", "ADVENTURE",
-    "region", "eu-west"
-);
-
-api.group().updateGroupProperties("group-uuid", properties)
-    .thenAccept(updated -> System.out.println("Eigenschaften: " + updated));
-
-api.group().deleteGroupProperty("group-uuid", "region")
-    .thenAccept(remaining -> System.out.println("Eigenschaften: " + remaining));
-```
-
-Verwende `deleteGroupProperties`, um mehrere Schlüssel gleichzeitig zu entfernen. Jede Eigenschaftsmethode gibt die daraus resultierende Map zurück.
-
-## Weiteren Server starten
-
-Fordere einen zusätzlichen Server an, wenn eine bestimmte Aktion deiner Anwendung eine weitere Instanz benötigt:
+Properties enthalten eigene Daten für deine Plugins. Jede Methode gibt die resultierenden Properties zurück.
 
 ```java
-api.group().getGroupByName("lobby")
-    .thenCompose(api.group()::requestServerStart)
-    .thenRun(() -> System.out.println("Serverstart angefordert"));
+api.group().updateGroupProperties("group-id", Map.of("map", "castle", "region", "eu"));
+api.group().deleteGroupProperty("group-id", "region");
 ```
 
-Dadurch wird eine einzelne Startanforderung in die Warteschlange gestellt, ohne die Skalierungskonfiguration der Gruppe zu ändern. Verwende die [Servers API](/de/developer/api/servers) oder Server-Events, wenn dein Plugin auf den neuen Server warten muss.
+`updateGroupProperties` und `updateGroupProperty` mergen in die bestehenden Properties, `setGroupProperties` ersetzt alle, und `deleteGroupProperties` entfernt mehrere Keys.
 
-### Startwarteschlange prüfen
+## Server starten und stoppen
 
-Die Warteschlange zeigt ausstehende und fehlgeschlagene manuelle Startanforderungen:
+Fordere einen zusätzlichen Server an, zum Beispiel wenn ein Match eine weitere Instanz braucht:
 
 ```java
-api.group().getServerStartQueue()
-    .thenAccept(queue -> {
-        GroupStartQueueEntry lobby = queue.findByServerGroupName("lobby");
-        if (lobby == null) {
-            return;
-        }
-
-        lobby.getStarts().stream()
-            .filter(start -> start.getStatus() == GroupStartQueueItemStatus.FAILED)
-            .forEach(start -> System.err.println(start.getFailureReason()));
-    });
+api.group().requestServerStartByName("bedwars")
+    .thenRun(() -> logger.info("Start requested"));
 ```
 
-`findByServerGroupId` und `findByServerGroupName` geben `null` zurück, wenn die Warteschlange keinen Eintrag für die Gruppe enthält.
+Der Request landet in der Start-Queue der Gruppe und ändert ihr Scaling nicht. Abonniere [Server-Events](/de/developer/api/events), um zu erfahren, wann der Server verfügbar ist.
 
-Entferne ausstehende Startanforderungen für eine Gruppe mit:
+Mit `stopAllServers("group-id")` stoppst du alle Server einer Gruppe. Die Future liefert die Anzahl der gestoppten Server. Das Scaling der Gruppe kann danach neue Server starten, setz also vorher `active` auf `false`, wenn sie offline bleiben sollen.
+
+### Start-Queue prüfen
 
 ```java
-api.group().clearServerStartQueue("group-uuid");
+api.group().getServerStartQueue().thenAccept(queue -> {
+    GroupStartQueueEntry bedwars = queue.findByServerGroupName("bedwars");
+    if (bedwars == null) {
+        return;
+    }
+
+    bedwars.starts().stream()
+        .filter(start -> start.status() == GroupStartQueueItemStatus.FAILED)
+        .forEach(start -> logger.warning(start.failureReason()));
+});
 ```
 
-Bereits erstellte Server werden dadurch nicht gestoppt.
+`findByServerGroupName` und `findByServerGroupId` geben `null` zurück, wenn die Gruppe keine Starts in der Queue hat. `clearServerStartQueue("group-id")` entfernt ausstehende Starts, stoppt aber keine Server, die schon existieren.
 
-<Accordion title="Felder der Startwarteschlange">
-  `GroupStartQueue` enthält Gesamtwerte über alle Gruppen und eine Liste von `GroupStartQueueEntry`-Objekten.
+## Gruppe neu starten
 
-  <ResponseField name="count" type="integer" required>
-    Anzahl der Gruppeneinträge.
-  </ResponseField>
+Ein Rolling Restart ersetzt die Server der Gruppe nacheinander, damit Spieler immer einen Server zum Joinen haben:
 
-  <ResponseField name="queuedStarts" type="integer" required>
-    Anzahl der ausstehenden Starts.
-  </ResponseField>
+```java
+api.group().startRollingRestart("group-id");
 
-  <ResponseField name="failedStarts" type="integer" required>
-    Anzahl der fehlgeschlagenen Starts.
-  </ResponseField>
+api.group().getRollingRestartStatus("group-id")
+    .thenAccept(status -> logger.info(status.active() ? "Restarting" : "Done"));
+```
 
-  <ResponseField name="totalStarts" type="integer" required>
-    Gesamtanzahl der Startanforderungen.
-  </ResponseField>
+Rolling Restarts gibt es nur für Gruppen im Modus `SLOTS`. Mit `cancelRollingRestart("group-id")` brichst du einen ab.
 
-  <ResponseField name="items" type="List<GroupStartQueueEntry>" required>
-    Nach Servergruppe gruppierte Warteschlangeneinträge.
-  </ResponseField>
+## Workflow ausführen
 
-  Jeder `GroupStartQueueEntry` stellt die ID und den Namen der Gruppe, die Anzahl ihrer Starts sowie eine Liste `starts` bereit. Ein `GroupStartQueueItem` enthält seine ID, den Erstellungszeitpunkt, den Status und den Grund eines Fehlschlags. Der Status ist `PENDING`, `FAILED` oder `UNKNOWN`.
-</Accordion>
+`executeWorkflow` führt einen manuellen Workflow auf allen Servern der Gruppe aus:
+
+```java
+api.group().executeWorkflow("group-id", "backup").thenAccept(result ->
+    result.failedServers().forEach(failure ->
+        logger.warning(failure.serverId() + ": " + failure.errorMessage())));
+```
+
+Das Ergebnis listet die Server, auf denen der Workflow erfolgreich war, übersprungen wurde oder fehlgeschlagen ist.
 
 ## Gruppe löschen
 
 ```java
-api.group().deleteGroup("group-uuid");
+api.group().deleteGroup("group-id");
 ```
 
-<Warning>
-  Deaktiviere die Gruppe zuerst, damit sie gestoppte Instanzen nicht ersetzen kann. Stoppe ihre Server, warte, bis sie beendet wurden, und lösche anschließend die Gruppe.
-</Warning>
+Beim Löschen einer Gruppe wird auch ihr Blueprint gelöscht. Solange die Gruppe noch Server hat, lehnt der Controller das mit `CONFLICT` ab. Setz also `active` auf `false`, stopp ihre Server und lösch sie, sobald keine mehr da sind.
 
-## Referenz zum Gruppenmodell
+Willst du die Konfiguration als einzelnen Server behalten, konvertierst du eine inaktive Gruppe ohne Server mit `convertToPersistentServer("group-id", "serverhost-id")`.
 
-Die folgenden Felder sind über die Getter von `Group` verfügbar.
+## Scaling
 
-<ResponseField name="serverGroupId" type="string" required>
-  Eindeutige Gruppen-ID.
-</ResponseField>
+`ScalingConfig` legt fest, wie viele Server eine Gruppe betreibt.
 
-<ResponseField name="name" type="string" required>
-  Gruppenname.
-</ResponseField>
-
-<ResponseField name="type" type="GroupServerType" required>
-  `SERVER`, `PROXY` oder `UNKNOWN_SERVER`.
-</ResponseField>
-
-<ResponseField name="minMemory" type="integer | null">
-  Minimaler Arbeitsspeicher in MB.
-</ResponseField>
-
-<ResponseField name="maxMemory" type="integer | null">
-  Maximaler Arbeitsspeicher in MB.
-</ResponseField>
-
-<ResponseField name="maxPlayers" type="integer | null">
-  Spielerlimit pro Server.
-</ResponseField>
-
-<ResponseField name="active" type="boolean | null">
-  Legt fest, ob die Gruppe Server erstellen darf.
-</ResponseField>
-
-<ResponseField name="priority" type="integer | null">
-  Priorität der Gruppe.
-</ResponseField>
-
-<ResponseField name="deployment" type="DeploymentConfig | null">
-  Konfiguration zur Auswahl des Hosts.
-</ResponseField>
-
-<ResponseField name="scaling" type="ScalingConfig | null">
-  Skalierungskonfiguration.
-</ResponseField>
-
-<ResponseField name="source" type="SourceConfig | null">
-  Blueprint- oder Container-Image-Quelle.
-</ResponseField>
-
-<ResponseField name="workflows" type="WorkflowsConfig | null">
-  Lebenszyklus- und manuelle Workflows.
-</ResponseField>
-
-<ResponseField name="properties" type="Map<String, Object> | null">
-  Benutzerdefinierte Gruppeneigenschaften.
-</ResponseField>
-
-<ResponseField name="tags" type="List<String> | null">
-  Tags der Gruppe.
-</ResponseField>
-
-<ResponseField name="createdAt" type="string" required>
-  Erstellungszeitpunkt im ISO-8601-Format.
-</ResponseField>
-
-<ResponseField name="updatedAt" type="string" required>
-  Zeitpunkt der letzten Aktualisierung im ISO-8601-Format.
-</ResponseField>
-
-<Accordion title="Felder von ScalingConfig">
-  <ResponseField name="minServers" type="integer" required>
-    Mindestanzahl der vorzuhaltenden Server. Darf `maxServers` nicht überschreiten.
-  </ResponseField>
-
-  <ResponseField name="maxServers" type="integer" required>
-    Maximale Anzahl der Server, die die Gruppe erstellen darf. Muss mindestens `minServers` und höchstens `1000` betragen.
-  </ResponseField>
-
-  <ResponseField name="scalingMode" type="ScalingMode | null">
-    `SLOTS` entspricht dem Dashboard-Modus **Slots** und hält freie Kapazität vor. `PLAYERS` entspricht dem Dashboard-Modus **Servers** und startet Server anhand der Spielerauslastung.
-  </ResponseField>
-
-  <ResponseField name="availableSlots" type="integer" required>
-    Anzahl der im Modus `SLOTS` vorzuhaltenden freien Spielerplätze. Höchstens `1000000`.
-  </ResponseField>
-
-  <ResponseField name="playerThreshold" type="number" required>
-    Schwellenwert der Spielerauslastung zwischen `0` und `1`.
-  </ResponseField>
-
-  <ResponseField name="scaleDown" type="ScaleDownConfig | null">
-    Einstellungen zum Herunterskalieren.
-  </ResponseField>
-
-  <Note>
-    `SLOTS` kann Server starten und stoppen. `PLAYERS` startet Server nur; zusätzliche Instanzen werden nicht automatisch gestoppt.
-  </Note>
-
-  Der Controller lehnt eine Anfrage zum Erstellen oder Aktualisieren mit `400 Bad Request` ab, wenn `maxServers` größer als `1000`, `availableSlots` größer als `1000000` oder `minServers` größer als `maxServers` ist. Im Modus `SLOTS` skaliert eine Gruppe mit `maxPlayers` gleich `0` nur bis `minServers`.
-</Accordion>
-
-## Gruppenservertypen
-
-| Wert | Beschreibung |
+| Modus | Verhalten |
 | --- | --- |
-| `SERVER` | Gameserver wie Paper oder Spigot |
-| `PROXY` | Proxyserver wie Velocity oder BungeeCord |
-| `UNKNOWN_SERVER` | Von der API zurückgegebener unbekannter Servertyp |
+| `SLOTS` | Hält `availableSlots` freie Slots über die ganze Gruppe, mit mindestens `minServers` Servern. Im Dashboard **Slots** |
+| `PLAYERS` | Hält `minServers` freie Server. Ein Server zählt als frei, solange er `AVAILABLE` ist und unter `playerThreshold` seines Spielerlimits liegt. Im Dashboard **Servers** |
+
+<ResponseField name="minServers" type="Integer">
+  Mindestanzahl an Servern, von `0` bis `1000`. Darf nicht größer als `maxServers` sein.
+</ResponseField>
+
+<ResponseField name="maxServers" type="Integer">
+  Maximale Anzahl an Servern der Gruppe, von `1` bis `1000`.
+</ResponseField>
+
+<ResponseField name="availableSlots" type="Integer">
+  Freie Slots, die im Modus `SLOTS` gehalten werden, bis `1000000`.
+</ResponseField>
+
+<ResponseField name="playerThreshold" type="Double">
+  Anteil am Spielerlimit, ab dem ein Server im Modus `PLAYERS` nicht mehr als frei zählt, zum Beispiel `0.8`. `1` schaltet das aus.
+</ResponseField>
+
+<ResponseField name="scaleDown" type="ScaleDownConfig">
+  Wann nicht mehr benötigte Server stoppen: `idleTime`, zum Beispiel `3m`, und `ignorePlayers`, um auch Server mit Spielern zu stoppen.
+</ResponseField>
+
+## Group-Model
+
+`Group` teilt sich seine Felder über `ServerBase` mit persistenten Servern.
+
+| Methode | Wert |
+| --- | --- |
+| `getServerGroupId()` | ID der Gruppe |
+| `getName()` | Name der Gruppe |
+| `getType()` | `SERVER` oder `PROXY` |
+| `getMinMemory()`, `getMaxMemory()` | Arbeitsspeicher pro Server in MB oder `null` |
+| `getMaxPlayers()` | Spielerlimit pro Server oder `null` |
+| `isActive()` | Ob die Gruppe Server starten darf, oder `null` |
+| `getPriority()` | Priorität der Gruppe oder `null` |
+| `getDeployment()` | Auswahl der Serverhosts oder `null` |
+| `getScaling()` | Scaling-Konfiguration oder `null` |
+| `getSource()` | Blueprint oder Image oder `null` |
+| `getWorkflows()` | Workflow-Konfiguration oder `null` |
+| `getProperties()` | Eigene Properties oder `null` |
+| `getTags()` | Tags oder `null` |
+| `createdAt()`, `updatedAt()` | Zeitstempel als `Instant` |

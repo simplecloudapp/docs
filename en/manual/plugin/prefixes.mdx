@@ -1,20 +1,19 @@
 ---
-title: 'Prefixes'
-description: 'Configure rank groups, chat, tab lists, name tags, and cross-server synchronization'
-tag: 'Server'
+title: "Prefixes"
+description: "Show rank prefixes in chat, the tab list, and name tags, and sync them across your network"
+tag: "Server"
 ---
 
 import { DependencySnippet } from "/snippets/DependencySnippet.jsx";
 
 ## Supported software
 
-| Software              | Support                |
-| --------------------- | ---------------------- |
-| Paper and forks       | Full, including Folia  |
-| Minestom              | Full, as a library     |
-| Fabric                | Planned                |
+| Software | Supported |
+| --- | --- |
+| Paper 26.3 or newer, and forks like Purpur and Folia | Yes |
+| Minestom | Yes |
 
-Prefixes works with or without SimpleCloud. Only [cross-server sync](#cross-server-sync) needs a SimpleCloud network.
+Prefixes works with or without SimpleCloud. Only [cross-server sync](#sync-across-servers) needs a SimpleCloud network.
 
 ## Install the plugin
 
@@ -22,28 +21,16 @@ Prefixes works with or without SimpleCloud. Only [cross-server sync](#cross-serv
 <Tab title="Paper">
 
 <Steps>
-  <Step title="Install the plugin">
-    Download Prefixes from [Modrinth](https://modrinth.com/plugin/prefixes-plugin) and place it in the server template's `plugins/` folder.
-
-    Install LuckPerms as well if you plan to use `general.source: luckperms`.
+  <Step title="Add the plugin to your server">
+    Add [Prefixes](https://dash.simplecloud.app/plugin/install/prefixes-plugin) to the plugins of your server. Add [LuckPerms](https://dash.simplecloud.app/plugin/install/luckperms) as well if you want to use its groups.
   </Step>
 
-  <Step title="Generate the configuration">
-    Start a matching server. Prefixes creates `config.yml` and `messages.yml` under `plugins/simplecloud-prefixes/`.
+  <Step title="Start the server">
+    Prefixes creates `config.yml` and `messages.yml` in `plugins/simplecloud-prefixes/`.
   </Step>
 
-  <Step title="Keep the configuration in the template">
-    For a group server, copy `plugins/simplecloud-prefixes/` from the running server to the same path in its template before the server stops. Then edit the template copy.
-
-    See [Templates](/en/manual/setup/templates) for the complete workflow.
-  </Step>
-
-  <Step title="Apply and verify the configuration">
-    Run `/scprefix reload` after editing files on a running server. If you edited the template, start a new server instead.
-
-    <Check>
-      Join the server and confirm that your group prefix appears in chat, the tab list, and above your head for each enabled feature.
-    </Check>
+  <Step title="Keep your changes">
+    For a group, copy `plugins/simplecloud-prefixes/` from the running server into the group's template before the server stops. See [Templates](/en/manual/setup/templates).
   </Step>
 </Steps>
 
@@ -69,11 +56,11 @@ On Minestom, Prefixes is a library that you bundle with your server and start fr
   </Step>
 
   <Step title="Start Prefixes">
-    Start Prefixes after `MinecraftServer.init()`.
+    Start Prefixes after `MinecraftServer.init()`:
 
     <CodeGroup>
     ```kotlin Kotlin
-    import app.simplecloud.prefixes.minestom.PrefixesMinestom
+    import app.simplecloud.plugin.prefixes.minestom.PrefixesMinestom
     import net.minestom.server.MinecraftServer
     import java.nio.file.Path
 
@@ -90,7 +77,7 @@ On Minestom, Prefixes is a library that you bundle with your server and start fr
     ```
 
     ```java Java
-    import app.simplecloud.prefixes.minestom.PrefixesMinestom;
+    import app.simplecloud.plugin.prefixes.minestom.PrefixesMinestom;
     import net.minestom.server.MinecraftServer;
 
     import java.nio.file.Path;
@@ -110,18 +97,18 @@ On Minestom, Prefixes is a library that you bundle with your server and start fr
     ```
     </CodeGroup>
 
-    Replace the permission check with your own permission system. The builder supports these options:
+    Replace the permission check with your own permission system.
 
-    | Option                   | Default                         | Description |
-    | ------------------------ | ------------------------------- | ----------- |
-    | `permission(check)`      | None                            | Decides which config group a player gets and who may use `/scprefix`. |
-    | `registerCommands(bool)` | `true`                          | Registers the `/scprefix` command. |
-    | `luckPerms(instance)`    | `LuckPermsProvider.get()`       | Sets the LuckPerms instance when it is not available through the LuckPerms provider. |
+    | Option | Default | Description |
+    | --- | --- | --- |
+    | `permission(check)` | None | Decides which group a player gets and who may use `/scprefix` |
+    | `registerCommands(enabled)` | `true` | Registers the `/scprefix` command |
+    | `luckPerms(instance)` | `LuckPermsProvider.get()` | Sets the LuckPerms instance when the LuckPerms provider doesn't have one |
   </Step>
 
-  <Step title="Verify the setup">
+  <Step title="Test the setup">
     <Check>
-      Start the server and join it. Your group prefix appears in chat, the tab list, and above your head.
+      Start the server and join it. Your group's prefix appears in chat, the tab list, and above your head.
     </Check>
   </Step>
 </Steps>
@@ -129,215 +116,141 @@ On Minestom, Prefixes is a library that you bundle with your server and start fr
 </Tab>
 </Tabs>
 
-## Configuration
+## Groups
 
-Every player belongs to a group whose settings define these displays. Prefixes reads groups from its own configuration, from LuckPerms, or from a [custom group provider](#create-a-group-provider).
+Every player belongs to one group, which decides their prefix, suffix, name color, and position in the tab list. `general.source` in `config.yml` decides where groups come from:
 
-### config.yml
+| Source | Groups come from |
+| --- | --- |
+| `config` | The `groups` list in `config.yml`. Default |
+| `luckperms` | LuckPerms. Needs LuckPerms on the server |
+| Any other name | A [group provider](#create-a-group-provider) that another plugin registers |
 
-The main configuration file controls the group source, group definitions, individual features, and cross-server synchronization.
+### Groups in config.yml
 
-```yaml
-# The config format version. Do not change this value.
-version: 1
-
-# ─────────────────────────────────────────────────────────────────────────────
-# General
-# Controls how player groups are resolved.
-# ─────────────────────────────────────────────────────────────────────────────
+```yaml config.yml
 general:
-  # Where groups are loaded from.
-  # Available: config, luckperms, or the name of a custom provider.
   source: config
-
-  # Group used when a player matches no other group.
-  # Must reference a group defined below when source is config.
   default-group: default
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Features
-# Each part of the plugin can be enabled independently.
-# ─────────────────────────────────────────────────────────────────────────────
+groups:
+  - name: admin
+    priority: 100
+    permission: 'simplecloud.prefix.group.admin'
+    prefix: '<#3B95FF>Admin</#3B95FF> <#5F5F63>┃</#5F5F63> '
+    suffix: ''
+    color: '<#8EC1FF>'
+    display-name: '<color><playername>'
+    chat-format: '<prefix><color><playername><suffix><#5F5F63>: <#CDE3FF><message>'
+
+  - name: default
+    priority: 0
+    permission: ''
+    prefix: ''
+    suffix: ''
+    color: '<#A1A7B5>'
+    display-name: '<color><playername>'
+    chat-format: '<prefix><color><playername><suffix><#5F5F63>: <#E1E1E4><message>'
+```
+
+A player gets the group with the highest `priority` whose `permission` they have. An empty `permission` matches every player, and `default-group` applies when no group matches.
+
+| Field | Description |
+| --- | --- |
+| `name` | Unique name of the group |
+| `priority` | Higher priorities win and are listed higher in the tab list |
+| `permission` | Permission that gives a player this group |
+| `prefix`, `suffix` | Text before and after the player's name |
+| `color` | Color of the player's name, used by `<color>` |
+| `display-name` | Name tag above the player's head |
+| `chat-format` | Format of the player's chat messages |
+
+| Placeholder | Works in | Value |
+| --- | --- | --- |
+| `<prefix>`, `<suffix>`, `<color>` | `display-name`, `chat-format` | Prefix, suffix, and color of the group |
+| `<playername>` | `display-name`, `chat-format` | Player name. `<name>` works too in `chat-format` |
+| `<displayname>` | `chat-format` | The player's `display-name` |
+| `<message>` | `chat-format` | The chat message |
+
+<Tip>
+  `<color>` applies the group's color to everything after it. Use it instead of repeating the same hex code.
+</Tip>
+
+### Groups from LuckPerms
+
+With `source: luckperms`, a player gets the group with the highest weight among their primary and inherited LuckPerms groups. Prefixes updates players as soon as their groups change in LuckPerms.
+
+| LuckPerms value | Prefixes value | Default |
+| --- | --- | --- |
+| Group name | `name` | |
+| Weight | `priority` | `0` |
+| Prefix | `prefix` | Empty |
+| Suffix | `suffix` | Empty |
+| Meta `color` | `color` | White |
+| Meta `display-name` | `display-name` | `<color><playername>` |
+| Meta `chat-format` | `chat-format` | `<prefix><color><playername><suffix><#5F5F63>: <#E1E1E4><message>` |
+
+```bash
+/lp group admin setweight 100
+/lp group admin meta addprefix 100 "<#3B95FF>Admin</#3B95FF> <#5F5F63>┃</#5F5F63> "
+/lp group admin meta set color "<#8EC1FF>"
+```
+
+## Features
+
+```yaml config.yml
 features:
-  # Format chat messages using the group's chat-format.
   chat: true
-
-  # Show the prefix, the colored player name and the suffix in the tab list,
-  # sorted by group priority.
   tablist: true
-
-  # Show the group's display-name above the player's head.
-  # When disabled, the normal Minecraft name tag is shown instead.
   display-name: true
+```
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Sync
-# Shares chat messages and tab list entries across the SimpleCloud network.
-# ─────────────────────────────────────────────────────────────────────────────
+| Feature | Description |
+| --- | --- |
+| `chat` | Formats chat messages with the group's `chat-format` |
+| `tablist` | Shows the prefix, colored name, and suffix in the tab list, sorted by priority |
+| `display-name` | Shows the group's `display-name` above the player's head. When off, players keep the normal name tag |
+
+Changes to `config.yml` and `messages.yml` apply a few seconds after you save them. A file with YAML errors is reported in the console, and the previous version stays active.
+
+## Sync across servers
+
+Sync shows players on other servers in your tab list and shares their chat messages. It needs a SimpleCloud network and is off by default.
+
+```yaml config.yml
 sync:
-  # Master switch for all cross-server communication.
-  enabled: false
-
-  # Select which features are synchronized.
-  # The corresponding feature above must also be enabled.
+  enabled: true
   channels:
     chat: true
     tablist: true
-
-  # Groups and persistent servers from which updates are received.
-  #
-  # Special values:
-  #   CURRENT - Current server group, or this persistent server.
-  #   ALL     - Every server in the network. Must be used alone.
-  #
-  # Literal SimpleCloud group names and persistent server IDs can also be used.
-  # Multiple sources can be combined, except when using ALL.
   sources:
-  - CURRENT
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Groups
-# Only used when general.source is config.
-#
-# Placeholders in display-name:
-#   <prefix>       Group prefix
-#   <suffix>       Group suffix
-#   <color>        Group color
-#   <playername>   Normal Minecraft player name
-#
-# Placeholders in chat-format:
-#   <prefix>       Group prefix
-#   <suffix>       Group suffix
-#   <color>        Group color
-#   <playername>   Normal Minecraft player name (alias: <name>)
-#   <displayname>  Formatted display name
-#   <message>      Chat message
-#
-# ─────────────────────────────────────────────────────────────────────────────
-groups:
-- name: owner
-  # Higher priorities are selected first and sorted higher in the tab list.
-  priority: 100
-  # Permission required to use this group.
-  permission: 'simplecloud.prefix.group.owner'
-  prefix: '<#DC2626><bold>Owner</bold> <#475569>| '
-  suffix: ''
-  # Used by the <color> placeholder and player name coloring.
-  color: '<#DC2626>'
-  # Name shown above the player's head, e.g. '<prefix><color><playername>'.
-  display-name: '<color><playername>'
-  # Format used when features.chat is enabled.
-  chat-format: '<prefix><color><playername><suffix> <#475569>» <#F8FAFC><message>'
-
-- name: admin
-  priority: 90
-  permission: 'simplecloud.prefix.group.admin'
-  prefix: '<#F59E0B><bold>Admin</bold> <#475569>| '
-  suffix: ''
-  color: '<#F59E0B>'
-  display-name: '<color><playername>'
-  chat-format: '<prefix><color><playername><suffix> <#475569>» <#F8FAFC><message>'
-
-- name: default
-  priority: 0
-  # An empty permission matches every player.
-  permission: ''
-  prefix: '<#94A3B8>Player <#475569>| '
-  suffix: ''
-  color: '<#94A3B8>'
-  display-name: '<color><playername>'
-  chat-format: '<prefix><color><playername><suffix> <#475569>» <#F8FAFC><message>'
+    - CURRENT
 ```
 
-#### Group sources
+`channels` decides what is shared. A channel only works when its feature under `features` is on as well.
 
-`general.source` selects where groups come from.
+`sources` decides which servers this server receives updates from:
 
-| Source            | Description |
-| ----------------- | ----------- |
-| `config`          | Uses the groups defined under `groups`. |
-| `luckperms`       | Uses LuckPerms groups. Requires LuckPerms on the server. |
-| Custom name       | Uses a group provider that another plugin registers through the [API](#create-a-group-provider). |
+| Source | Receives from |
+| --- | --- |
+| `CURRENT` | The servers of the same group, or only this server on a persistent server |
+| `ALL` | Every server in the network. Must be the only entry |
+| A group name | The servers of that group |
 
-**LuckPerms mapping**
-
-When `source` is `luckperms`, every value is read from the LuckPerms group. Prefixes picks the player's group with the highest weight among their primary and inherited groups.
-
-| LuckPerms value        | Prefixes value | Default if unset                                              |
-| ---------------------- | -------------- | ------------------------------------------------------------- |
-| Group name             | `name`         | —                                                             |
-| Group weight           | `priority`     | `0`                                                           |
-| Group prefix           | `prefix`       | Empty                                                         |
-| Group suffix           | `suffix`       | Empty                                                         |
-| Meta `color`           | `color`        | White                                                         |
-| Meta `display-name`    | `display-name` | `<color><playername>`                                         |
-| Meta `chat-format`     | `chat-format`  | `<prefix><color><playername><suffix> <#475569>» <#F8FAFC><message>` |
-
-```bash
-/lp group admin setweight 90
-/lp group admin meta addprefix 90 "<#F59E0B><bold>Admin</bold> <#475569>| "
-/lp group admin meta set color "<#F59E0B>"
-/lp group admin meta set display-name "<prefix><color><playername>"
-/lp group admin meta set chat-format "<prefix><color><playername><suffix> <#475569>» <#F8FAFC><message>"
-```
-
-Prefixes updates players automatically when their LuckPerms groups or group data change.
-
-#### Placeholders
-
-The following placeholders are available:
-
-| Placeholder     | Available in                  | Description                                    |
-| --------------- | ----------------------------- | ---------------------------------------------- |
-| `<prefix>`      | `chat-format`, `display-name` | Prefix of the player's group                   |
-| `<suffix>`      | `chat-format`, `display-name` | Suffix of the player's group                   |
-| `<color>`       | `chat-format`, `display-name` | Color of the player's group, applied as styling |
-| `<playername>`  | `chat-format`, `display-name` | Plain player name                              |
-| `<name>`        | `chat-format`                 | Alias of `<playername>`                        |
-| `<displayname>` | `chat-format`                 | Rendered display name of the player            |
-| `<message>`     | `chat-format`                 | Chat message content                           |
-
-<Tip>
-  Use `<color>` instead of writing the same hex code into every value. It is applied as a style, so
-  everything after it inherits the group color.
-</Tip>
-
-#### Feature switches
-
-Use `features` to enable or disable each local part of the plugin:
-
-- `chat` formats local chat messages with the group's `chat-format`
-- `tablist` shows the prefix, the player name in the group color, and the suffix in the tab list, sorted by priority
-- `display-name` shows the group's `display-name` above the player's head; when disabled, the normal Minecraft name tag is shown
-
-#### Cross-server sync
-
-Sync can share two things over the SimpleCloud network:
-
-- **Chat**: formatted chat messages from players on other servers
-- **Tab list**: tab list entries for players on other servers
-
-Sync is disabled by default. Set `sync.enabled` to `true` to turn it on. Under `channels`, choose whether chat, tab list entries or both are synchronized. A channel only works when its matching option under `features` is also enabled.
-
-The `sources` list controls which servers this server receives updates from:
-
-- `CURRENT` receives updates from the current server group, or only this persistent server when running as a persistent server
-- `ALL` receives updates from every server in the network and must be the only list entry
-- A server group name or persistent server ID receives updates from that specific source
-
-You can combine multiple group names and persistent server IDs. To exchange updates in both directions, configure each participating server to receive from the other server's group or ID.
+Sources only receive. For two groups that share chat, add each group to the other group's `sources`.
 
 <Note>
-  Enabling sync or changing `sync.sources` only takes effect after a server restart.
+  Turning sync on or changing `sources` needs a restart.
 </Note>
 
 ## Commands
 
-| Command            | Permission                             | Description                                    |
-| ------------------ | -------------------------------------- | ---------------------------------------------- |
-| `/scprefix`        | `simplecloud.prefixes.command`         | Shows the command overview.                    |
-| `/scprefix help`   | `simplecloud.prefixes.command`         | Shows the command overview.                    |
-| `/scprefix reload` | `simplecloud.prefixes.command.reload`  | Reloads `config.yml` and `messages.yml`.       |
+| Command | Description | Permission |
+| --- | --- | --- |
+| `/scprefix` or `/scprefix help` | Show the commands you can use | `simplecloud.prefixes.command` |
+| `/scprefix reload` | Reload `config.yml` and `messages.yml` | `simplecloud.prefixes.command.reload` |
+
+Command messages are in `messages.yml`. Its `palette` section defines colors such as `<brand>` or `<error>`, and every entry in `variables` becomes a tag such as `<prefix>`.
 
 ## API
 
@@ -371,7 +284,7 @@ Use the API to read and change how players are shown, and to add your own groups
 
 <CodeGroup>
 ```kotlin Kotlin
-import app.simplecloud.prefixes.api.PrefixesApi
+import app.simplecloud.plugin.prefixes.api.PrefixesApi
 import org.bukkit.Bukkit
 
 val api = Bukkit.getServicesManager().getRegistration(PrefixesApi::class.java)?.provider
@@ -379,7 +292,7 @@ val api = Bukkit.getServicesManager().getRegistration(PrefixesApi::class.java)?.
 ```
 
 ```java Java
-import app.simplecloud.prefixes.api.PrefixesApi;
+import app.simplecloud.plugin.prefixes.api.PrefixesApi;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
@@ -409,8 +322,6 @@ PrefixesApi api = PrefixesMinestom.getApi();
 
 </Tab>
 </Tabs>
-
-On every platform, you can also use `PrefixesApiProvider.get()`, which throws an `IllegalStateException` if Prefixes is not running.
 
 ### Look up a player
 
@@ -473,12 +384,12 @@ api.setColor(player.getUniqueId(), NamedTextColor.GOLD);
 
 | Description | Method |
 | --- | --- |
-| Set the prefix | `setPrefix(id, prefix)` |
-| Set the suffix | `setSuffix(id, suffix)` |
-| Set the name color | `setColor(id, color)` |
-| Set the tab list position | `setPriority(id, priority)` |
-| Show the player with another group | `setGroup(id, group)` |
-| Undo all changes | `reset(id)` |
+| Set the prefix | `setPrefix(player, prefix)` |
+| Set the suffix | `setSuffix(player, suffix)` |
+| Set the name color | `setColor(player, color)` |
+| Set the tab list position | `setPriority(player, priority)` |
+| Show the player with another group | `setGroup(player, group)` |
+| Undo all changes | `reset(player)` |
 
 `setGroup` takes a `PrefixesGroup` or a group name. With a name, it completes with `false` if no group with that name exists:
 
@@ -610,7 +521,9 @@ api.getGroups().thenAccept(groups ->
 ```
 </CodeGroup>
 
-Add a group with `addGroup`. With `config`, the group is saved to `config.yml`. With `luckperms`, it is created in LuckPerms. The future completes with `false` if a group with the same name already exists.
+Add a group with `addGroup`. With `config`, the group is saved to `config.yml`, and with `luckperms`, it is created in LuckPerms.
+
+The future completes with `false` if a group with the same name already exists.
 
 <CodeGroup>
 ```kotlin Kotlin
@@ -632,7 +545,7 @@ Players get an added group like any other group, for example through its `permis
 
 <CodeGroup>
 ```kotlin Kotlin
-import app.simplecloud.prefixes.api.group.PrefixesGroup
+import app.simplecloud.plugin.prefixes.api.group.PrefixesGroup
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
@@ -643,20 +556,20 @@ class VipGroup : PrefixesGroup {
     override val name = "vip"
     override val priority = 50
     override val permission = "simplecloud.prefix.group.vip"
-    override val prefix = MiniMessage.miniMessage().deserialize("<#A3E635>VIP <#475569>| ")
+    override val prefix = MiniMessage.miniMessage().deserialize("<#A3E635>VIP</#A3E635> <#5F5F63>┃</#5F5F63> ")
     override val suffix = Component.empty()
     override val color = TextColor.color(0xA3E635)
     override val displayName = "<color><playername>"
-    override val chatFormat = "<prefix><color><playername><suffix> <#475569>» <#F8FAFC><message>"
+    override val chatFormat = "<prefix><color><playername><suffix><#5F5F63>: <#E1E1E4><message>"
 
     // Only used when this group is part of a custom group provider
-    override fun containsPlayer(id: UUID): CompletableFuture<Boolean> =
+    override fun containsPlayer(player: UUID): CompletableFuture<Boolean> =
         CompletableFuture.completedFuture(false)
 }
 ```
 
 ```java Java
-import app.simplecloud.prefixes.api.group.PrefixesGroup;
+import app.simplecloud.plugin.prefixes.api.group.PrefixesGroup;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -683,7 +596,7 @@ public final class VipGroup implements PrefixesGroup {
 
     @Override
     public Component getPrefix() {
-        return MiniMessage.miniMessage().deserialize("<#A3E635>VIP <#475569>| ");
+        return MiniMessage.miniMessage().deserialize("<#A3E635>VIP</#A3E635> <#5F5F63>┃</#5F5F63> ");
     }
 
     @Override
@@ -703,12 +616,12 @@ public final class VipGroup implements PrefixesGroup {
 
     @Override
     public String getChatFormat() {
-        return "<prefix><color><playername><suffix> <#475569>» <#F8FAFC><message>";
+        return "<prefix><color><playername><suffix><#5F5F63>: <#E1E1E4><message>";
     }
 
     // Only used when this group is part of a custom group provider
     @Override
-    public CompletableFuture<Boolean> containsPlayer(UUID id) {
+    public CompletableFuture<Boolean> containsPlayer(UUID player) {
         return CompletableFuture.completedFuture(false);
     }
 }
@@ -720,65 +633,119 @@ public final class VipGroup implements PrefixesGroup {
 
 ### Create a group provider
 
-A group provider decides which groups exist and which group a player belongs to. Prefixes includes the `config` and `luckperms` providers. Create your own provider to take groups from your plugin, for example from your own role system.
+A group provider decides which groups exist and which group a player belongs to. Prefixes includes the `config` and `luckperms` providers. Create your own provider when your plugin already has a permission system, such as a role for each player.
 
-Implement `GroupProvider`. This example keeps its groups and the team of each player in memory:
+This example turns each value of a `Role` enum into a group:
 
 <CodeGroup>
 ```kotlin Kotlin
-import app.simplecloud.prefixes.api.group.GroupProvider
-import app.simplecloud.prefixes.api.group.PrefixesGroup
+import app.simplecloud.plugin.prefixes.api.group.GroupProvider
+import app.simplecloud.plugin.prefixes.api.group.PrefixesGroup
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.text.minimessage.MiniMessage
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
 
-class TeamGroupProvider : GroupProvider {
-    private val groups = ConcurrentHashMap<String, PrefixesGroup>()
-    private val teams = ConcurrentHashMap<UUID, String>()
+enum class Role(val priority: Int, val prefix: String, val color: Int) {
+    ADMIN(100, "<#3B95FF>Admin</#3B95FF> <#5F5F63>┃</#5F5F63> ", 0x8EC1FF),
+    MODERATOR(50, "<#6AD13C>Mod</#6AD13C> <#5F5F63>┃</#5F5F63> ", 0x9BE07A),
+    PLAYER(0, "", 0xA1A7B5),
+}
 
-    fun setTeam(id: UUID, team: String) {
-        teams[id] = team
-    }
+class RoleGroup(role: Role) : PrefixesGroup {
+    override val name = role.name.lowercase()
+    override val priority = role.priority
+    override val permission = ""
+    override val prefix = MiniMessage.miniMessage().deserialize(role.prefix)
+    override val suffix = Component.empty()
+    override val color = TextColor.color(role.color)
+    override val displayName = "<color><playername>"
+    override val chatFormat = "<prefix><color><playername><suffix><#5F5F63>: <#E1E1E4><message>"
+
+    override fun containsPlayer(player: UUID): CompletableFuture<Boolean> =
+        CompletableFuture.completedFuture(false)
+}
+
+class RoleGroupProvider(private val roleOf: (UUID) -> Role) : GroupProvider {
+    private val groups = Role.entries.associateWith { RoleGroup(it) }
 
     // Name used in general.source
-    override fun getName() = "teams"
+    override fun getName() = "roles"
 
     override fun getGroups(): CompletableFuture<Collection<PrefixesGroup>> =
         CompletableFuture.completedFuture(groups.values.sortedByDescending { it.priority })
 
-    override fun getGroup(id: UUID): CompletableFuture<PrefixesGroup?> {
-        val team = teams[id] ?: return CompletableFuture.completedFuture(null)
-        return CompletableFuture.completedFuture(groups[team])
-    }
+    override fun getGroup(player: UUID): CompletableFuture<PrefixesGroup?> =
+        CompletableFuture.completedFuture(groups[roleOf(player)])
 
+    // Roles are fixed, so no groups can be added
     override fun addGroup(group: PrefixesGroup): CompletableFuture<Boolean> =
-        CompletableFuture.completedFuture(groups.putIfAbsent(group.name, group) == null)
+        CompletableFuture.completedFuture(false)
 }
 ```
 
 ```java Java
-import app.simplecloud.prefixes.api.group.GroupProvider;
-import app.simplecloud.prefixes.api.group.PrefixesGroup;
+import app.simplecloud.plugin.prefixes.api.group.GroupProvider;
+import app.simplecloud.plugin.prefixes.api.group.PrefixesGroup;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
-public final class TeamGroupProvider implements GroupProvider {
-    private final Map<String, PrefixesGroup> groups = new ConcurrentHashMap<>();
-    private final Map<UUID, String> teams = new ConcurrentHashMap<>();
+public enum Role {
+    ADMIN(100, "<#3B95FF>Admin</#3B95FF> <#5F5F63>┃</#5F5F63> ", 0x8EC1FF),
+    MODERATOR(50, "<#6AD13C>Mod</#6AD13C> <#5F5F63>┃</#5F5F63> ", 0x9BE07A),
+    PLAYER(0, "", 0xA1A7B5);
 
-    public void setTeam(UUID id, String team) {
-        teams.put(id, team);
+    final int priority;
+    final String prefix;
+    final int color;
+
+    Role(int priority, String prefix, int color) {
+        this.priority = priority;
+        this.prefix = prefix;
+        this.color = color;
+    }
+}
+
+public record RoleGroup(Role role) implements PrefixesGroup {
+    @Override public String getName() { return role.name().toLowerCase(); }
+    @Override public int getPriority() { return role.priority; }
+    @Override public String getPermission() { return ""; }
+    @Override public Component getPrefix() { return MiniMessage.miniMessage().deserialize(role.prefix); }
+    @Override public Component getSuffix() { return Component.empty(); }
+    @Override public TextColor getColor() { return TextColor.color(role.color); }
+    @Override public String getDisplayName() { return "<color><playername>"; }
+    @Override public String getChatFormat() { return "<prefix><color><playername><suffix><#5F5F63>: <#E1E1E4><message>"; }
+
+    @Override
+    public CompletableFuture<Boolean> containsPlayer(UUID player) {
+        return CompletableFuture.completedFuture(false);
+    }
+}
+
+public final class RoleGroupProvider implements GroupProvider {
+    private final Map<Role, PrefixesGroup> groups = new EnumMap<>(Role.class);
+    private final Function<UUID, Role> roleOf;
+
+    public RoleGroupProvider(Function<UUID, Role> roleOf) {
+        this.roleOf = roleOf;
+        Arrays.stream(Role.values()).forEach(role -> groups.put(role, new RoleGroup(role)));
     }
 
     // Name used in general.source
     @Override
     public String getName() {
-        return "teams";
+        return "roles";
     }
 
     @Override
@@ -789,54 +756,52 @@ public final class TeamGroupProvider implements GroupProvider {
     }
 
     @Override
-    public CompletableFuture<PrefixesGroup> getGroup(UUID id) {
-        String team = teams.get(id);
-        return CompletableFuture.completedFuture(team == null ? null : groups.get(team));
+    public CompletableFuture<PrefixesGroup> getGroup(UUID player) {
+        return CompletableFuture.completedFuture(groups.get(roleOf.apply(player)));
     }
 
+    // Roles are fixed, so no groups can be added
     @Override
     public CompletableFuture<Boolean> addGroup(PrefixesGroup group) {
-        return CompletableFuture.completedFuture(groups.putIfAbsent(group.getName(), group) == null);
+        return CompletableFuture.completedFuture(false);
     }
 }
 ```
 </CodeGroup>
 
-Register the provider and set `general.source` in `config.yml` to its name:
+Register the provider with a function that returns the role of a player from your permission system, and set `general.source` in `config.yml` to its name:
 
 ```yaml config.yml
 general:
-  source: teams
+  source: roles
 ```
 
 <CodeGroup>
 ```kotlin Kotlin
-val teams = TeamGroupProvider()
-api.registerGroupProvider(teams)
+api.registerGroupProvider(RoleGroupProvider { player -> roleService.getRole(player) })
 
 // Load the groups of players who are already online from the new provider
 api.refreshAll()
 ```
 
 ```java Java
-TeamGroupProvider teams = new TeamGroupProvider();
-api.registerGroupProvider(teams);
+api.registerGroupProvider(new RoleGroupProvider(player -> roleService.getRole(player)));
 
 // Load the groups of players who are already online from the new provider
 api.refreshAll();
 ```
 </CodeGroup>
 
-Prefixes does not know when your plugin changes a player's group. Call `refreshPlayer` afterwards so the new group is shown. Changes made through the API stay in place.
+`roleService` stands for your own permission system. Prefixes doesn't know when it changes a role, so call `refreshPlayer` afterwards. Changes made through the API stay in place.
 
 <CodeGroup>
 ```kotlin Kotlin
-teams.setTeam(player.uniqueId, "red")
+roleService.setRole(player.uniqueId, Role.MODERATOR)
 api.refreshPlayer(player.uniqueId)
 ```
 
 ```java Java
-teams.setTeam(player.getUniqueId(), "red");
+roleService.setRole(player.getUniqueId(), Role.MODERATOR);
 api.refreshPlayer(player.getUniqueId());
 ```
 </CodeGroup>

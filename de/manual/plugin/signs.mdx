@@ -1,158 +1,172 @@
 ---
-title: 'Signs'
-description: 'Verbinde Spieler über Schilder mit Servergruppen und persistenten Servern'
-tag: 'Server'
+title: "Signs"
+description: "Platziere Schilder, die die Server einer Gruppe oder eines persistenten Servers zeigen und Spieler per Klick verbinden"
+tag: "Server"
 ---
 
 ## Unterstützte Software
 
-| Servertyp | Unterstützung |
-| --------- | ------------- |
-| Paper und Forks | Ja |
-| Spigot | Nein |
-
-<Warning>
-  Schildregistrierungen und ihre Welt müssen zusammenbleiben. Am einfachsten betreibst du das Plugin auf einer persistenten Lobby.
-
-  Für eine temporäre Servergruppe konfigurierst du die Schilder auf einem persistenten Staging-Server. Stoppe ihn sauber und kopiere anschließend die Welt und `plugins/simplecloud-signs/locations/` ins Gruppen-Template. Kopiere keine laufende Welt ins Template.
-</Warning>
+| Software | Unterstützung |
+| --- | --- |
+| Paper 26.1 oder neuer und Forks wie Purpur | Ja |
 
 ## Plugin installieren
 
 <Steps>
-  <Step title="Server-Plugins installieren">
-    Lade Signs von [Modrinth](https://modrinth.com/plugin/signs-plugin) herunter und lege die JAR-Datei im Ordner `plugins/` des Paper-Server-Templates ab. Die Standard-Templates enthalten `simplecloud-api` bereits. Füge es bei einem eigenen Template über die Einstellung **Plugins** des Ziels oder über die CLI hinzu.
+  <Step title="Plugin zum Server hinzufügen">
+    Füge [Signs](https://dash.simplecloud.app/plugin/install/signs-plugin) zu den Plugins des Servers hinzu, der die Schilder zeigen soll, meistens deine Lobby. Es braucht `simplecloud-api`, das die Standard-Templates von SimpleCloud bereits enthalten.
   </Step>
 
-  <Step title="Layouts erzeugen">
-    Starte einen passenden Server. Das Plugin legt seine Standardlayouts unter `plugins/simplecloud-signs/layouts/` an.
-  </Step>
-
-  <Step title="Schild registrieren">
-    Platziere ein Schild, sieh es direkt an und führe einen dieser Befehle aus:
+  <Step title="Schild platzieren">
+    Platziere ein Schild, schau es aus höchstens 8 Blöcken Entfernung an und führe aus:
 
     ```text
-    /sign add group Lobby
-    /sign add persistent MainLobby
+    /scsigns add group BedWars
     ```
 
-    Verwende den ersten Befehl für eine Servergruppe und den zweiten für einen persistenten Server.
+    Nutze `/scsigns add persistent <name>` für einen persistenten Server.
   </Step>
 
-  <Step title="Schild testen">
-    Warte, bis sich der Text aktualisiert, und klicke auf das Schild. Ein Gruppenschild verbindet den Spieler mit dem Server, der diesem Schild gerade zugewiesen ist. Ein Schild für einen persistenten Server verbindet ihn, sobald dieser verfügbar ist.
+  <Step title="Schild anklicken">
+    Klicke mit Rechtsklick auf das Schild, um dem Server beizutreten, den es zeigt.
   </Step>
 </Steps>
 
+<Warning>
+  Schilder werden mit ihren Weltkoordinaten gespeichert. Nutze einen persistenten Server für deine Lobby, damit Welt und Schilder zusammenbleiben. Richte bei einer Gruppe die Schilder auf einem Server ein, stoppe ihn und kopiere seine Welt und `plugins/simplecloud-signs/` in das Template der Gruppe.
+</Warning>
+
+## Wie Schilder einen Server wählen
+
+Alle Schilder einer Gruppe teilen sich ihre laufenden Server. Jedes Schild zeigt einen Server, angefangen mit der niedrigsten Nummer, zum Beispiel `bedwars-1`. Gibt es mehr Schilder als Server, zeigen die übrigen Schilder das Offline-Layout.
+
+Ein Schild behält seinen Server, bis der Server stoppt, und wechselt dann zum nächsten freien. Schilder aktualisieren sich sofort, wenn ein Server startet, stoppt oder seinen Status ändert.
+
+Ein Klick auf ein Schild schickt den Spieler zu dessen Server, wenn der Server verfügbar oder im Spiel ist. Registrierte Schilder können nicht abgebaut werden.
+
 ## Befehle
 
-Der Befehl ist als `/simplecloudsign`, `/simplecloudsigns`, `/scsigns`, `/scsign`, `/cloudsigns`, `/cloudsign`, `/signs` und `/sign` verfügbar.
+Der Befehl ist `/scsigns`, mit den Aliasen `/simplecloudsign`, `/simplecloudsigns`, `/scsign`, `/cloudsigns`, `/cloudsign`, `/signs` und `/sign`.
 
-| Befehl | Beschreibung |
-| ------ | ------------ |
-| `/sign help` | Hilfe anzeigen |
-| `/sign list [page] [group]` | Registrierte Schilder auflisten, optional nach Ziel gefiltert |
-| `/sign add group <group>` | Das anvisierte Schild für eine Servergruppe registrieren |
-| `/sign add persistent <persistent-server>` | Das anvisierte Schild für einen persistenten Server registrieren |
-| `/sign remove` | Das anvisierte Schild entfernen |
-| `/sign remove <target>` | Alle Schilder einer registrierten Gruppe oder eines persistenten Servers entfernen |
-
-<Note>
-  Du musst den Schildblock ansehen, den du hinzufügen oder entfernen möchtest. Der Befehl prüft bis zu acht Blöcke weit.
-</Note>
-
-## Berechtigungen
-
-| Berechtigung | Beschreibung |
-| ------------ | ------------ |
-| `simplecloud.command.signs` | Basisbefehl verwenden |
-| `simplecloud.command.signs.list` | Registrierte Schilder auflisten |
-| `simplecloud.command.signs.add` | Schilder registrieren |
-| `simplecloud.command.signs.remove` | Anvisiertes Schild entfernen |
-| `simplecloud.command.signs.remove.group` | Alle Schilder eines Ziels entfernen |
+| Befehl | Beschreibung | Permission |
+| --- | --- | --- |
+| `/scsigns help` | Zeigt die Befehle, die du nutzen kannst | `simplecloud.command.signs` |
+| `/scsigns list [page] [target]` | Listet die Schilder, optional von einer Gruppe oder einem persistenten Server. Klicke auf ein Schild, um dich hinzuteleportieren | `simplecloud.command.signs.list` |
+| `/scsigns add group <group>` | Macht das Schild, das du anschaust, zu einem Schild für eine Gruppe | `simplecloud.command.signs.add` |
+| `/scsigns add persistent <name>` | Macht das Schild, das du anschaust, zu einem Schild für einen persistenten Server | `simplecloud.command.signs.add` |
+| `/scsigns remove` | Entfernt das Schild, das du anschaust | `simplecloud.command.signs.remove` |
+| `/scsigns remove <target>` | Entfernt alle Schilder einer Gruppe oder eines persistenten Servers | `simplecloud.command.signs.remove.group` |
 
 ## Layouts
 
-Layouts bestimmen, was ein Schild für einen Serverstatus anzeigt. Das Plugin enthält Layouts für `STARTING`, `OFFLINE`, `MAINTENANCE`, `FULL`, `EMPTY` und `ONLINE`. Starte den Server nach einer Layoutänderung neu, da das Plugin die Dateien beim Start liest.
+Ein Layout legt fest, was ein Schild für einen Server zeigt. Jedes Layout ist eine Datei in `plugins/simplecloud-signs/layouts/`, und das Plugin legt beim ersten Start für jede Regel eins an.
 
-```yaml
-name: "online_default"
-rule: "ONLINE"
+```yaml layouts/online_default.yml
+name: 'online_default'
+rule: 'ONLINE'
 priority: 9
-behind-block: "LIME_CONCRETE"
-frame-update-interval: 1250
+glowing-text: true
+frame-update-interval: 1000
 
 frames:
   - lines:
-      - "<color:#22c55e>⚡</color>"
-      - "<group>-<numerical-id>"
-      - "<player-count>/<max-players>"
-      - "<color:#22c55e><b>ONLINE</b></color>"
+      - ''
+      - '<highlight><server-name>'
+      - '<success>ᴏɴʟɪɴᴇ <separator>· <muted><player-count>/<max-players>'
+      - ''
 ```
 
+Das Plugin nutzt das Layout mit der höchsten `priority`, dessen Regel, Typ und Matcher zum Server passen.
+
 | Feld | Beschreibung |
-| ---- | ------------ |
-| `name` | Eindeutiger Layoutname |
-| `rule` | Eingebaute Regel, die entscheidet, wann das Layout gilt |
-| `priority` | Höhere Prioritäten gewinnen, wenn mehrere Layouts passen |
-| `type` | Optionaler Zieltyp: `ALL`, `GROUP` oder `PERSISTENT` |
-| `matcher` | Optionale Namensfilter für dieses Layout |
-| `serverName` | Optionaler Registrierungsname auf dem Proxy; Standard ist `%server-name%` |
-| `behind-block` | Optionales Blockmaterial hinter einem gerichteten Schild |
-| `frame-update-interval` | Animationsintervall in Millisekunden |
-| `frames` | Ein oder mehrere vierzeilige Schild-Frames |
+| --- | --- |
+| `name` | Eindeutiger Name des Layouts |
+| `rule` | Wann das Layout gilt, siehe die nächste Tabelle |
+| `priority` | Höhere Werte gewinnen, wenn mehrere Layouts passen |
+| `type` | `ALL` (Standard), `GROUP` oder `PERSISTENT` |
+| `matcher` | Optionaler Filter auf den Servernamen, siehe [Servernamen matchen](#servernamen-matchen) |
+| `glowing-text` | Lässt den Text leuchten. Standard: `false` |
+| `behind-block` | Optionaler Block wie `LIME_CONCRETE`, der hinter ein Wandschild gesetzt wird |
+| `frame-update-interval` | Millisekunden pro Frame. Standard: `500` |
+| `frames` | Ein oder mehrere Frames mit jeweils bis zu 4 `lines`. Mehrere Frames laufen als Animation |
 
-## Platzhalter
+| Regel | Gilt, wenn | Standard-Priorität |
+| --- | --- | --- |
+| `OFFLINE` | das Schild keinen Server hat | 50 |
+| `MAINTENANCE` | der Server die Property `maintenance: true` oder `joinstate: maintenance` hat | 20 |
+| `FULL` | der Server so viele Spieler wie sein Maximum hat | 11 |
+| `EMPTY` | der Server verfügbar ist und keine Spieler hat | 10 |
+| `ONLINE` | der Server verfügbar ist | 9 |
+| `STARTING` | der Server startet | 6 |
 
-Verwende MiniMessage-Platzhalter in Layout-Zeilen.
+Änderungen an Layouts, Schild-Positionen und `messages.yml` greifen wenige Sekunden nach dem Speichern. Lösche den Ordner `layouts` und starte neu, um die Standard-Layouts zurückzubekommen.
 
-| Platzhalter | Beschreibung |
-| ----------- | ------------ |
-| `<server-name>` | Name des Gruppenservers oder persistenten Servers |
-| `<group>` | Gruppenname für Gruppenserver |
-| `<numerical-id>` | Numerische ID für Gruppenserver |
+### Platzhalter
+
+| Platzhalter | Wert |
+| --- | --- |
+| `<target>` | Name der Gruppe oder des persistenten Servers, zu dem das Schild gehört. Funktioniert auch auf Offline-Schildern |
+| `<server-name>` | Servername, zum Beispiel `bedwars-1`, oder der Name des persistenten Servers |
+| `<group>`, `<numerical-id>` | Gruppenname und Nummer eines Gruppen-Servers |
 | `<persistent-server>` | Name des persistenten Servers |
-| `<server-id>` | Server-UUID |
-| `<host>` | Serverhost-ID |
-| `<ip>` | Server-IP-Adresse |
-| `<port>` | Server-Port |
-| `<min-memory>` | Minimaler Arbeitsspeicher in MB |
-| `<max-memory>` | Maximaler Arbeitsspeicher in MB |
-| `<max-players>` | Maximale Spielerzahl |
-| `<player-count>` | Aktuelle Spielerzahl |
-| `<state>` | Serverstatus |
-| `<property:name>` | Eigene Servereigenschaft `name` |
-| `<property:name:default>` | Eigene Servereigenschaft mit Ersatzwert |
-| `<player_name>` | Spielername bei einer spielerspezifischen Aktualisierung |
-| `<player_sender>` | Aktueller Server des Spielers, falls verfügbar |
+| `<player-count>`, `<max-players>` | Aktuelle und maximale Spieler |
+| `<state>` | Status, zum Beispiel `AVAILABLE` |
+| `<server-id>`, `<host>` | Server-UUID und Serverhost-ID |
+| `<ip>`, `<port>` | Adresse |
+| `<min-memory>`, `<max-memory>` | Speicherlimits in MB |
+| `<property:name>` | Eine Server-Property, oder leer, wenn sie nicht gesetzt ist |
+| `<property:name:default>` | Eine Server-Property, oder `default`, wenn sie nicht gesetzt ist |
 
-## Muster für Servernamen
+Layouts nutzen [MiniMessage](https://docs.papermc.io/adventure/minimessage/) sowie die `palette`-Farben und `variables` aus `messages.yml`, zum Beispiel `<highlight>` oder `<prefix>`.
 
-Das Feld `serverName` unterstützt diese Ersetzungen:
+Der Tag `<shine:text:base:highlight[:duration]>` lässt einen Lichtstreifen über den Text laufen, zum Beispiel `<shine:STARTING:#3B95FF:#CFE4FF>`. Die Dauer ist in Millisekunden und standardmäßig `2000`.
 
-| Token | Beschreibung |
-| ----- | ------------ |
-| `%server-name%` | Standardname des Gruppenservers oder persistenten Servers |
-| `%group%` | Gruppenname |
-| `%numerical-id%` | Numerische ID |
-| `%persistent-server%` | Name des persistenten Servers |
+### Servernamen matchen
 
-<Frame>
-  <img src="https://raw.githubusercontent.com/simplecloudapp/branding/refs/heads/main/media/plugin/signs/preview.png" alt="Vorschau der SimpleCloud-Schilder im Spiel" />
-</Frame>
+`matcher` beschränkt ein Layout über den Namen auf bestimmte Server, zum Beispiel ein eigenes Layout für `bedwars-1`:
+
+```yaml layouts/bedwars_first.yml
+name: 'bedwars_first'
+rule: 'ONLINE'
+priority: 30
+matcher:
+  MATCH_ANY:
+    - operation: EQUALS
+      value: 'bedwars-1'
+frames:
+  - lines:
+      - ''
+      - '<gold><server-name>'
+      - '<muted><player-count>/<max-players>'
+      - ''
+```
+
+Alle Einträge unter `MATCH_ALL` müssen passen, und mindestens ein Eintrag unter `MATCH_ANY` muss passen.
+
+| Operation | Passt, wenn der Name |
+| --- | --- |
+| `EQUALS`, `NOT_EQUALS` | dem Wert entspricht oder nicht entspricht |
+| `EQUALS_IGNORE_CASE` | dem Wert entspricht, ohne Groß- und Kleinschreibung |
+| `CONTAINS`, `STARTS_WITH`, `ENDS_WITH` | den Wert enthält, mit ihm beginnt oder mit ihm endet |
+| `REGEX` | einen Treffer des regulären Ausdrucks enthält |
+| `MATCHES_PATTERN` | komplett auf den regulären Ausdruck passt |
+
+## Nachrichten anpassen
+
+Die Befehlsnachrichten liegen in `plugins/simplecloud-signs/messages.yml`. Der Bereich `palette` definiert Farben wie `<brand>` oder `<error>`, und jeder Eintrag in `variables` wird zu einem Tag wie `<prefix>`. Beides funktioniert auch in Layouts.
 
 ## Fehlerbehebung
 
 <AccordionGroup>
-  <Accordion title="Der Befehl findet das Schild nicht">
-    Sieh das Schild direkt an und stelle dich höchstens acht Blöcke entfernt hin, bevor du den Befehl ausführst.
+  <Accordion title="Der Befehl sagt, dass du ein Schild anschauen sollst">
+    Schau das Schild direkt aus höchstens 8 Blöcken Entfernung an. Befehle, die ein Schild brauchen, funktionieren nicht aus der Konsole.
   </Accordion>
 
   <Accordion title="Das Schild bleibt offline">
-    Prüfe, ob das Ziel existiert. Ein Gruppenschild benötigt außerdem einen geeigneten laufenden Server. Ein persistenter Server muss aktiv und auf dem Proxy registriert sein.
+    Prüfe, ob die Gruppe oder der persistente Server einen Server hat, der startet oder verfügbar ist. Vielleicht zeigt schon jedes andere Schild der Gruppe einen ihrer Server.
   </Accordion>
 
-  <Accordion title="Eine Layoutänderung erscheint nicht">
-    Starte den Server nach der Änderung neu. Das Plugin liest Layoutdateien beim Start.
+  <Accordion title="Ein Layout wird nicht angezeigt">
+    Prüfe die Konsole auf YAML-Fehler und ob kein anderes passendes Layout eine höhere `priority` hat.
   </Accordion>
 </AccordionGroup>
