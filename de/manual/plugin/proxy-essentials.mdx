@@ -33,7 +33,7 @@ tag: "Proxy"
   </Step>
 </Steps>
 
-Änderungen an allen Dateien greifen wenige Sekunden nach dem Speichern. Eine Datei mit YAML-Fehlern wird in der Konsole gemeldet, und die vorherige Version bleibt aktiv. Du kannst auch `/scproxy reload` ausführen.
+Änderungen an allen Dateien greifen wenige Sekunden nach dem Speichern. Eine Datei mit YAML-Fehlern wird in der Konsole gemeldet, und die vorherige Version bleibt aktiv.
 
 ## Join-States
 
@@ -143,7 +143,7 @@ motd:
   update-type: RANDOM
   layouts:
     - name: public
-      line1: '<center><brand>ꜱɪᴍᴘʟᴇᴄʟᴏᴜᴅ</center>'
+      line1: '<center><brand><smallcaps><env:SIMPLECLOUD_NETWORK_DISPLAY_NAME:SimpleCloud></smallcaps></center>'
       line2: '<center><muted>A network powered by simplecloud.app</center>'
 
 server-icon:
@@ -294,7 +294,6 @@ Alle Texte nutzen [MiniMessage](https://docs.papermc.io/adventure/minimessage/).
 | Befehl | Beschreibung | Permission |
 | --- | --- | --- |
 | `/scproxy` oder `/scproxy help` | Zeigt die Befehle, die du nutzen kannst | `simplecloud.proxy-essentials.command.help` |
-| `/scproxy reload` | Lädt alle Dateien neu | `simplecloud.proxy-essentials.command.reload` |
 | `/scproxy joinstate list` | Listet die Join-States in `config.yml` | `simplecloud.proxy-essentials.command.joinstate.info` |
 | `/scproxy joinstate info` | Zeigt den State jeder Gruppe und jedes persistenten Servers | `simplecloud.proxy-essentials.command.joinstate.info` |
 | `/scproxy joinstate info <group\|ps> <target> [id]` | Zeigt den State einer Gruppe, eines ihrer Server oder eines persistenten Servers | `simplecloud.proxy-essentials.command.joinstate.info` |

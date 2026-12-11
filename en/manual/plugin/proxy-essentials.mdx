@@ -33,7 +33,7 @@ tag: "Proxy"
   </Step>
 </Steps>
 
-Changes to any file apply a few seconds after you save them. A file with YAML errors is reported in the console, and the previous version stays active. You can also run `/scproxy reload`.
+Changes to any file apply a few seconds after you save them. A file with YAML errors is reported in the console, and the previous version stays active.
 
 ## Join states
 
@@ -143,7 +143,7 @@ motd:
   update-type: RANDOM
   layouts:
     - name: public
-      line1: '<center><brand>ꜱɪᴍᴘʟᴇᴄʟᴏᴜᴅ</center>'
+      line1: '<center><brand><smallcaps><env:SIMPLECLOUD_NETWORK_DISPLAY_NAME:SimpleCloud></smallcaps></center>'
       line2: '<center><muted>A network powered by simplecloud.app</center>'
 
 server-icon:
@@ -294,7 +294,6 @@ All texts use [MiniMessage](https://docs.papermc.io/adventure/minimessage/). Leg
 | Command | Description | Permission |
 | --- | --- | --- |
 | `/scproxy` or `/scproxy help` | Show the commands you can use | `simplecloud.proxy-essentials.command.help` |
-| `/scproxy reload` | Reload all files | `simplecloud.proxy-essentials.command.reload` |
 | `/scproxy joinstate list` | List the join states in `config.yml` | `simplecloud.proxy-essentials.command.joinstate.info` |
 | `/scproxy joinstate info` | Show the state of every group and persistent server | `simplecloud.proxy-essentials.command.joinstate.info` |
 | `/scproxy joinstate info <group\|ps> <target> [id]` | Show the state of a group, a server of it, or a persistent server | `simplecloud.proxy-essentials.command.joinstate.info` |
