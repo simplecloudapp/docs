@@ -26,7 +26,7 @@ Prefixes funktioniert mit und ohne SimpleCloud. Nur die [Synchronisation zwische
   </Step>
 
   <Step title="Server starten">
-    Prefixes legt `config.yml` und `messages.yml` in `plugins/simplecloud-prefixes/` an.
+    Prefixes erstellt die Datei `config.yml` im Ordner `plugins/simplecloud-prefixes/`.
   </Step>
 
   <Step title="Änderungen behalten">
@@ -101,8 +101,7 @@ Auf Minestom ist Prefixes eine Library, die du mit deinem Server bündelst und a
 
     | Option | Standard | Beschreibung |
     | --- | --- | --- |
-    | `permission(check)` | Keiner | Entscheidet, welche Gruppe ein Spieler bekommt und wer `/scprefix` nutzen darf |
-    | `registerCommands(enabled)` | `true` | Registriert den Befehl `/scprefix` |
+    | `permission(check)` | Keiner | Entscheidet, welche Gruppe ein Spieler bekommt |
     | `luckPerms(instance)` | `LuckPermsProvider.get()` | Setzt die LuckPerms-Instanz, wenn der LuckPerms-Provider keine hat |
   </Step>
 
@@ -211,7 +210,7 @@ features:
 | `tablist` | Zeigt Prefix, farbigen Namen und Suffix in der Tablist, sortiert nach Priorität |
 | `display-name` | Zeigt das `display-name` der Gruppe über dem Kopf des Spielers. Ist es aus, behalten Spieler den normalen Name Tag |
 
-Änderungen an `config.yml` und `messages.yml` greifen wenige Sekunden nach dem Speichern. Eine Datei mit YAML-Fehlern wird in der Konsole gemeldet, und die vorherige Version bleibt aktiv.
+Änderungen an `config.yml` greifen wenige Sekunden nach dem Speichern. Eine Datei mit YAML-Fehlern wird in der Konsole gemeldet, und die vorherige Version bleibt aktiv.
 
 ## Synchronisation zwischen Servern
 
@@ -242,15 +241,6 @@ Sources empfangen nur. Damit zwei Gruppen ihren Chat teilen, trag jede Gruppe in
 <Note>
   Die Synchronisation einzuschalten oder `sources` zu ändern braucht einen Neustart.
 </Note>
-
-## Befehle
-
-| Befehl | Beschreibung | Permission |
-| --- | --- | --- |
-| `/scprefix` oder `/scprefix help` | Zeigt die Befehle, die du nutzen kannst | `simplecloud.prefixes.command` |
-| `/scprefix reload` | Lädt `config.yml` und `messages.yml` neu | `simplecloud.prefixes.command.reload` |
-
-Die Befehlsnachrichten liegen in `messages.yml`. Der Bereich `palette` definiert Farben wie `<brand>` oder `<error>`, und jeder Eintrag in `variables` wird zu einem Tag wie `<prefix>`.
 
 ## API
 

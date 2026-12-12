@@ -26,7 +26,7 @@ Prefixes works with or without SimpleCloud. Only [cross-server sync](#sync-acros
   </Step>
 
   <Step title="Start the server">
-    Prefixes creates `config.yml` and `messages.yml` in `plugins/simplecloud-prefixes/`.
+    Prefixes creates `config.yml` in `plugins/simplecloud-prefixes/`.
   </Step>
 
   <Step title="Keep your changes">
@@ -101,8 +101,7 @@ On Minestom, Prefixes is a library that you bundle with your server and start fr
 
     | Option | Default | Description |
     | --- | --- | --- |
-    | `permission(check)` | None | Decides which group a player gets and who may use `/scprefix` |
-    | `registerCommands(enabled)` | `true` | Registers the `/scprefix` command |
+    | `permission(check)` | None | Decides which group a player gets |
     | `luckPerms(instance)` | `LuckPermsProvider.get()` | Sets the LuckPerms instance when the LuckPerms provider doesn't have one |
   </Step>
 
@@ -211,7 +210,7 @@ features:
 | `tablist` | Shows the prefix, colored name, and suffix in the tab list, sorted by priority |
 | `display-name` | Shows the group's `display-name` above the player's head. When off, players keep the normal name tag |
 
-Changes to `config.yml` and `messages.yml` apply a few seconds after you save them. A file with YAML errors is reported in the console, and the previous version stays active.
+Changes to `config.yml` apply a few seconds after you save them. A file with YAML errors is reported in the console, and the previous version stays active.
 
 ## Sync across servers
 
@@ -242,15 +241,6 @@ Sources only receive. For two groups that share chat, add each group to the othe
 <Note>
   Turning sync on or changing `sources` needs a restart.
 </Note>
-
-## Commands
-
-| Command | Description | Permission |
-| --- | --- | --- |
-| `/scprefix` or `/scprefix help` | Show the commands you can use | `simplecloud.prefixes.command` |
-| `/scprefix reload` | Reload `config.yml` and `messages.yml` | `simplecloud.prefixes.command.reload` |
-
-Command messages are in `messages.yml`. Its `palette` section defines colors such as `<brand>` or `<error>`, and every entry in `variables` becomes a tag such as `<prefix>`.
 
 ## API
 
