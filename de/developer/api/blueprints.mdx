@@ -1,0 +1,75 @@
+---
+title: 'Blueprints API'
+description: 'Blueprints erstellen, abfragen, aktualisieren und löschen'
+---
+
+## Blueprint erstellen
+
+Ein Blueprint beschreibt die Software eines Servers: Server-Software, deren Version und die Minecraft-Version. Gruppen und persistente Server starten ihre Server aus einem Blueprint. Die Beispiele nutzen den gemeinsamen `CloudApi`-Client aus der [Installation](/de/developer/installation).
+
+```java
+CreateBlueprintRequest request = CreateBlueprintRequest.builder()
+    .name("paper-1.21")
+    .configurator("paper")
+    .serverSoftware("paper")
+    .minecraftVersion("1.21.11")
+    .build();
+
+api.blueprint().createBlueprint(request)
+    .thenAccept(blueprint -> logger.info("Created " + blueprint.getBlueprintId()));
+```
+
+Nur der Name ist Pflicht, und er muss eindeutig sein. Ohne Server-URL ermittelt SimpleCloud den Download aus Server-Software und Version. Ohne Runtime-Config laufen Server mit Java.
+
+Um einen Blueprint zusammen mit einer Gruppe oder einem persistenten Server zu erstellen, übergibst du den Request stattdessen an `createBlueprint` der [Gruppe](/de/developer/api/groups#gruppe-erstellen) oder des [persistenten Servers](/de/developer/api/persistent-servers#persistenten-server-erstellen).
+
+## Blueprints finden
+
+```java
+api.blueprint().getBlueprintByName("paper-1.21")
+    .thenAccept(blueprint -> logger.info(blueprint.getMinecraftVersion()));
+
+api.blueprint().getAllBlueprints()
+    .thenAccept(blueprints -> logger.info(blueprints.size() + " blueprints"));
+```
+
+`getBlueprintByName` und `getBlueprintById` schlagen mit `NOT_FOUND` fehl, wenn nichts passt. `findBlueprintByName` und `findBlueprintById` liefern stattdessen ein leeres `Optional`.
+
+## Blueprint aktualisieren
+
+`updateBlueprint` ändert nur die Felder, die du setzt:
+
+```java
+UpdateBlueprintRequest update = UpdateBlueprintRequest.builder()
+    .minecraftVersion("1.21.11")
+    .build();
+
+api.blueprint().updateBlueprint("blueprint-id", update);
+```
+
+`updateBlueprint` ermittelt die Server-URL nicht neu, setz `serverUrl` also selbst, wenn sich der Download ändert. `replaceBlueprint` ersetzt alle Felder und ermittelt die URL wie `createBlueprint`.
+
+Neue Server nutzen den aktualisierten Blueprint. Starte laufende Server neu, zum Beispiel mit einem [Rolling Restart](/de/developer/api/groups#gruppe-neu-starten), damit die Änderung greift.
+
+## Blueprint löschen
+
+```java
+api.blueprint().deleteBlueprint("blueprint-id");
+```
+
+Beim Löschen einer Gruppe oder eines persistenten Servers wird ihr Blueprint schon mitgelöscht.
+
+## Blueprint-Model
+
+| Methode | Wert |
+| --- | --- |
+| `getBlueprintId()` | ID des Blueprints |
+| `getName()` | Name |
+| `getConfigurator()` | Configurator, der die Serverdateien einrichtet, oder `null` |
+| `getServerSoftware()` | Server-Software wie `paper` oder `velocity` oder `null` |
+| `getSoftwareVersion()` | Version der Server-Software oder `null` |
+| `getMinecraftVersion()` | Minecraft-Version oder `null` |
+| `getServerUrl()` | Download-URL der Server-Software oder `null` |
+| `getRuntimeConfig()` | Wie der Serverprozess läuft, `JAVA` oder `BINARY`, oder `null` |
+| `getWorkflowSteps()` | Workflow-Steps, die die Serverdateien vorbereiten, oder `null` |
+| `createdAt()`, `updatedAt()` | Zeitstempel als `Instant` oder `null` |

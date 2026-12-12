@@ -1,83 +1,77 @@
 ---
-title: "Spieler auf einen anderen Server verschieben"
-description: "Verbinde einen Spieler mit einem bekannten Server und verarbeite das Ergebnis"
+title: "Spieler mit Servern verbinden"
+description: "Einen Spieler auf einen Server, eine Gruppe oder einen persistenten Server schicken und das Ergebnis verarbeiten"
 ---
 
-## Spieler verschieben
+## Voraussetzungen
 
-Installiere zuerst die [Cloud API](/de/developer/installation), füge das Plattform-Plugin `simplecloud-api` als Abhängigkeit hinzu und verwende einen gemeinsamen `CloudApi`-Client. Installiere `simplecloud-api` auf jedem Proxy, der den Spieler verarbeiten kann, da dieser Proxy die Verbindung herstellt.
+- Installiere `simplecloud-api` auf jedem Proxy, weil der Proxy des Spielers den Connect ausführt.
+- Installiere [Server Connection](https://dash.simplecloud.app/plugin/install/server-connection-plugin) 1.2.0 oder neuer auf jedem Proxy, damit der Proxy die Server kennt, die SimpleCloud startet.
+- Erstelle einen gemeinsamen `CloudApi`-Client wie in der [Installation](/de/developer/installation).
 
-Übergib den registrierten Servernamen, zum Beispiel `lobby-1`, statt der von `Server.getServerId()` zurückgegebenen UUID.
+## Spieler verbinden
 
-Dieses vollständige Beispiel sucht den Spieler anhand seiner UUID, prüft seinen Online-Status und verarbeitet jedes Verbindungsergebnis:
+Dieser Service schickt einen Spieler in eine Gruppe und sagt ihm, wenn etwas schiefgeht:
 
-```java PlayerTransferService.java
+```java LobbyService.java
 import app.simplecloud.api.CloudApi;
-import app.simplecloud.api.player.CloudPlayer;
+import app.simplecloud.api.CloudApiException;
+import app.simplecloud.api.player.ConnectOutcome;
+import app.simplecloud.api.player.ConnectTarget;
+import app.simplecloud.api.player.ServerSelectionMode;
+import net.kyori.adventure.text.Component;
 
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-public final class PlayerTransferService {
+public final class LobbyService {
     private final CloudApi api;
     private final Logger logger;
 
-    public PlayerTransferService(CloudApi api, Logger logger) {
+    public LobbyService(CloudApi api, Logger logger) {
         this.api = api;
         this.logger = logger;
     }
 
-    public CompletableFuture<CloudPlayer.ConnectResult> transfer(
-        UUID playerId,
-        String registeredServerName
-    ) {
-        return api.player().get(playerId).thenCompose(player -> {
-            if (player == null || !player.isOnline()) {
-                return CompletableFuture.completedFuture(
-                    CloudPlayer.ConnectResult.PLAYER_NOT_FOUND
-                );
-            }
+    public void sendToLobby(UUID playerId) {
+        ConnectTarget lobby = ConnectTarget.groupName("lobby", ServerSelectionMode.MIN_PLAYERS);
 
-            return player.connect(registeredServerName);
-        });
-    }
-
-    public void transferToLobby(UUID playerId) {
-        transfer(playerId, "lobby-1")
-            .thenAccept(result -> {
-                switch (result) {
-                    case SUCCESS, ALREADY_CONNECTED ->
-                        logger.info("Spieler ist mit lobby-1 verbunden");
-                    case SERVER_NOT_FOUND ->
-                        logger.warning("lobby-1 ist nicht auf dem Proxy registriert");
-                    case PLAYER_NOT_FOUND ->
-                        logger.info("Spieler ist nicht mehr online");
-                    case CONNECTION_FAILED ->
-                        logger.warning("Spieler konnte nicht mit lobby-1 verbunden werden");
-                }
-            })
+        api.player().connectTo(playerId, lobby)
+            .thenAccept(outcome -> handle(playerId, outcome))
             .exceptionally(error -> {
-                logger.log(Level.WARNING, "Spieler konnte nicht verschoben werden", error);
+                logger.log(Level.WARNING, "Could not connect " + playerId, error);
                 return null;
             });
+    }
+
+    private void handle(UUID playerId, ConnectOutcome outcome) {
+        switch (outcome.status()) {
+            case NO_SERVER_AVAILABLE -> tell(playerId, "No lobby is available right now.");
+            case SERVER_NOT_REGISTERED, TARGET_NOT_FOUND, FAILED ->
+                logger.warning("Lobby connect failed: " + outcome.status());
+        }
+    }
+
+    private void tell(UUID playerId, String message) {
+        api.audience().player(playerId).sendMessage(Component.text(message));
     }
 }
 ```
 
-Erzeuge einen `PlayerTransferService` mit dem gemeinsamen `CloudApi`-Client und Logger deines Plugins. Rufe `transferToLobby(...)` aus deinem Befehls- oder Matchmaking-Ablauf auf.
+Erstelle einen `LobbyService` beim Start deines Plugins und ruf `sendToLobby` aus einem Command oder Menü auf. `SUCCESS`, `ALREADY_CONNECTED` und `PLAYER_NOT_ONLINE` musst du hier nicht behandeln.
 
-Der Service gibt `PLAYER_NOT_FOUND` zurück, wenn die Suche keinen Online-Spieler findet. Trennt der Spieler danach die Verbindung, gibt `connect(...)` den Wert `CONNECTION_FAILED` zurück.
+`MIN_PLAYERS` wählt die Lobby mit den wenigsten Spielern. Ein Group-Target wählt nur `AVAILABLE`-Server, `NO_SERVER_AVAILABLE` heißt also, dass jede Lobby gerade startet, stoppt oder `INGAME` ist, oder dass die Gruppe keine Server hat.
 
-## Verbindungsergebnisse
+Ist das Ergebnis unbekannt, schlägt die Future fehl, statt fertig zu werden, zum Beispiel wenn der Proxy nicht rechtzeitig antwortet. Der Spieler kann trotzdem verbunden worden sein, versuch es also nicht blind erneut.
 
-| Ergebnis | Bedeutung |
-| -------- | --------- |
-| `SUCCESS` | Der Spieler wurde mit dem Ziel verbunden. |
-| `ALREADY_CONNECTED` | Der Spieler ist bereits mit dem Ziel verbunden. |
-| `SERVER_NOT_FOUND` | Der übergebene Name ist auf dem Proxy des Spielers nicht registriert. |
-| `PLAYER_NOT_FOUND` | Die Suche des Beispiels hat keinen Online-Spieler gefunden. |
-| `CONNECTION_FAILED` | Der Proxy konnte die Verbindung nicht herstellen. |
+## Target wählen
 
-Wenn dein Plugin zuerst ein verfügbares Ziel suchen muss, lies [Spieler mit Autoscaling weiterleiten](/de/developer/guides/server-management).
+| Du kennst | Target |
+| --- | --- |
+| Die Gruppe | `ConnectTarget.groupName("lobby")` |
+| Den Servernamen wie `lobby-1` oder den Namen eines persistenten Servers | `ConnectTarget.serverName("lobby-1")` |
+| Ein `Server`-, `Group`- oder `PersistentServer`-Objekt | `ConnectTarget.server(...)`, `group(...)` oder `persistentServer(...)` |
+| Einen Server, den dein Proxy kennt, SimpleCloud aber nicht verwaltet | `ConnectTarget.registeredServerName("hub")` |
+
+Alle Status findest du in der [Players API](/de/developer/api/players#spieler-verbinden). Wie du volle Server überspringst, zeigt [Spieler mit Autoscaling routen](/de/developer/guides/server-management).

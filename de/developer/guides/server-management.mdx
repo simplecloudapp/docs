@@ -1,24 +1,35 @@
 ---
-title: 'Spieler mit Autoscaling weiterleiten'
-description: 'Sende einen Spieler auf einen verfügbaren Server, ohne die Gruppenkapazität selbst zu verwalten'
+title: 'Spieler mit Autoscaling routen'
+description: 'Spieler in eine Gruppe schicken, ohne ihre Server selbst zu verwalten'
 ---
 
-## Spieler zu einer Gruppe weiterleiten
+## SimpleCloud die Gruppe skalieren lassen
 
-Lass SimpleCloud die Anzahl der Server in einer Gruppe verwalten. Dieser Ablauf wählt nur aus den Instanzen aus, die jetzt bereit sind.
+Konfiguriere das [Scaling](/de/developer/api/groups#scaling) der Gruppe so, dass SimpleCloud Server startet, bevor die Gruppe voll ist. Dein Plugin wählt dann nur einen der laufenden Server aus und startet oder stoppt nie selbst Server.
 
-Der folgende Router sucht spielbereite Server in einer Gruppe, ignoriert volle Instanzen und versucht, eine Verbindung herzustellen. Er gibt `NoCapacity` zurück, wenn kein geeigneter Server verfügbar ist, und andernfalls `ConnectionAttempted` mit dem Ergebnis von `CloudPlayer.connect`.
+Meistens reicht ein Group-Target:
+
+```java
+api.player().connectTo(playerId, ConnectTarget.groupName("lobby", ServerSelectionMode.MIN_PLAYERS));
+```
+
+SimpleCloud wählt einen `AVAILABLE`-Server, überspringt aber keine vollen. Wenn nie ein voller Server gewählt werden darf, wählst du den Server selbst.
+
+## Volle Server überspringen
+
+Dieser Router wählt den `AVAILABLE`-Server einer Gruppe mit den wenigsten Spielern, der noch einen freien Slot hat:
 
 ```java GroupRouter.java
-package com.example;
-
 import app.simplecloud.api.CloudApi;
-import app.simplecloud.api.player.CloudPlayer;
+import app.simplecloud.api.player.ConnectOutcome;
+import app.simplecloud.api.player.ConnectTarget;
 import app.simplecloud.api.server.Server;
 import app.simplecloud.api.server.ServerQuery;
 import app.simplecloud.api.server.ServerState;
 
 import java.util.Comparator;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public final class GroupRouter {
@@ -28,48 +39,25 @@ public final class GroupRouter {
         this.api = api;
     }
 
-    public CompletableFuture<RouteResult> routeToGroup(
-        CloudPlayer player,
-        String groupName
-    ) {
+    public CompletableFuture<Optional<ConnectOutcome>> route(UUID playerId, String groupName) {
         ServerQuery query = ServerQuery.create()
             .filterByServerGroupName(groupName)
-            .filterByState(ServerState.AVAILABLE, ServerState.INGAME);
+            .filterByState(ServerState.AVAILABLE);
 
         return api.server().getAllServers(query).thenCompose(servers -> servers.stream()
-            .filter(server -> server.getPlayerCount() != null)
             .filter(server -> server.getPlayerCount() < server.getMaxPlayers())
-            .min(Comparator
-                .comparingInt((Server server) -> server.getPlayerCount())
-                .thenComparingInt(Server::getNumericalId))
-            .<CompletableFuture<RouteResult>>map(server -> {
-                String serverName = groupName + "-" + server.getNumericalId();
-                return player.connect(serverName)
-                    .thenApply(RouteResult.ConnectionAttempted::new);
-            })
-            .orElseGet(() -> CompletableFuture.completedFuture(
-                new RouteResult.NoCapacity()
-            )));
-    }
-
-    public sealed interface RouteResult {
-        record NoCapacity() implements RouteResult {}
-
-        record ConnectionAttempted(
-            CloudPlayer.ConnectResult result
-        ) implements RouteResult {}
+            .min(Comparator.comparingInt(Server::getPlayerCount))
+            .map(server -> api.player().connectTo(playerId, ConnectTarget.server(server)).thenApply(Optional::of))
+            .orElseGet(() -> CompletableFuture.completedFuture(Optional.empty())));
     }
 }
 ```
 
-Server im Zustand `AVAILABLE` und `INGAME` können Spieler annehmen. Die Sortierung nach Spieleranzahl verteilt neue Verbindungen auf die Gruppe; die numerische ID sorgt bei Gleichstand für eine stabile Auswahl.
+Ein leeres Ergebnis heißt, dass alle Server voll sind. Halte den Spieler in einer Queue oder auf einem Fallback-Server, bis SimpleCloud einen weiteren gestartet hat. Ansonsten verarbeitest du das Ergebnis wie in [Spieler mit Servern verbinden](/de/developer/guides/player-transfer).
 
-Der Servername folgt dem standardmäßigen Registrierungsmuster `<groupName>-<numericalId>` von SimpleCloud, zum Beispiel `lobby-3`. Wenn du das Registrierungsmuster geändert hast, setze den Namen hier nach demselben Muster zusammen.
-
-Behandle `NoCapacity`, indem du den Spieler in deiner Warteschlange oder Fallback-Lobby lässt. Verwende bei `ConnectionAttempted` das zurückgegebene `ConnectResult`, um die Verbindung zu bestätigen oder einen geeigneten Fallback anzuzeigen.
+Die Serverliste ist eine Momentaufnahme. Ein anderer Spieler kann zwischen Query und Connect den letzten Slot belegen, das Ergebnis ist also Best Effort.
 
 ## Nächste Schritte
 
-- Verwende die [Groups API](/de/developer/api/groups), um Gruppen zu erstellen und zu konfigurieren.
-- Verwende den [Leitfaden zur Event-Verarbeitung](/de/developer/guides/event-handling), wenn dein Plugin reagieren soll, sobald Server verfügbar werden.
-- In der [Servers API](/de/developer/api/servers) findest du Serverabfragen, Modelle und Lebenszyklusaktionen.
+- [Groups API](/de/developer/api/groups), um das Scaling zu konfigurieren.
+- [Auf Serververfügbarkeit reagieren](/de/developer/guides/event-handling), um zu reagieren, wenn ein neuer Server verfügbar wird.

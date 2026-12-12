@@ -1,121 +1,155 @@
 ---
-title: "API für Spieler"
-description: "Suche Spieler, prüfe ihre Präsenz, verschiebe oder kicke sie und verwalte Spielerdaten"
+title: "Players API"
+description: "Spieler suchen, verbinden oder kicken und Spielerdaten speichern"
 ---
 
 ## Spieler suchen
 
-Die Beispiele verwenden den unter [Installation](/de/developer/installation) erstellten gemeinsamen `CloudApi`-Client und gehören in die Methoden deines Plugins.
-
-Wenn du die UUID eines Spielers kennst, verwende sie statt des Benutzernamens, da sich dieser ändern kann.
-
-Suche einen Spieler anhand seiner UUID und prüfe, ob er online ist, bevor du auf seinen aktuellen Server zugreifst:
+Die Players API braucht `simplecloud-api` auf deinem Proxy, weil der Proxy meldet, wer online ist. Siehe [Feature-Voraussetzungen](/de/developer/installation#feature-voraussetzungen). Die Beispiele nutzen den gemeinsamen `CloudApi`-Client aus der [Installation](/de/developer/installation).
 
 ```java
-api.player().get(playerId).thenAccept(player -> {
-    if (player == null || !player.isOnline()) {
-        logger.info("Spieler ist offline");
+api.player().find(playerId).thenAccept(player -> {
+    if (player.isEmpty() || !player.get().isOnline()) {
+        logger.info("Player is offline");
         return;
     }
-
-    String serverName = player.getConnectedServerName();
-    logger.info(serverName == null
-        ? "Spieler ist nur mit einem Proxy verbunden"
-        : "Spieler ist auf " + serverName);
+    logger.info("Player is on " + player.get().getConnectedServerName());
 });
 ```
 
-`get(UUID)` gibt `null` zurück, wenn SimpleCloud keinen gespeicherten Spieler mit dieser UUID kennt. Du kannst einen Spieler auch anhand seines Benutzernamens suchen; dabei wird die Groß- und Kleinschreibung nicht berücksichtigt:
+`get(UUID)` und `get(String)` schlagen mit `NOT_FOUND` fehl, wenn SimpleCloud den Spieler noch nie gesehen hat. `find` liefert stattdessen ein leeres `Optional`. Namen werden case-insensitive gematcht, nimm aber lieber die UUID, weil sich Namen ändern können.
 
-```java
-api.player().get("Steve");
-```
-
-Ein `CloudPlayer` enthält den Zustand zum Zeitpunkt der Abfrage. Rufe den Spieler erneut ab, wenn eine spätere Aktion von seiner aktuellen Präsenz abhängt.
-
-## Spieler auflisten, die online sind
-
-Rufe die Liste der Spieler ab, die online sind, wenn du die Spieler selbst benötigst, oder frage nur ihre Anzahl ab:
-
-```java
-api.player().getOnlinePlayers();
-api.player().getOnlinePlayerCount();
-```
-
-Wenn kein Spieler online ist, ist die Liste leer und die Anzahl `0`.
-
-## Spielerdaten prüfen
+Ein `CloudPlayer` enthält den Stand zum Zeitpunkt des Lookups. Frag den Spieler erneut ab, wenn ein späterer Schritt davon abhängt, wo er gerade ist.
 
 | Methode | Wert |
 | --- | --- |
-| `getUniqueId()` | Spieler-UUID |
-| `getName()` | Benutzername |
-| `getDisplayName()` | Gespeicherter Anzeigename |
-| `isOnline()` | Ob der Spieler zum Zeitpunkt der Abfrage online war |
-| `getConnectedProxyName()` | Name des verbundenen Proxys oder `null` |
-| `getConnectedServerName()` | Name des registrierten Backend-Servers oder `null` |
-| `getSessionId()` | Aktive Sitzungs-ID oder `null` |
-| `getFirstSeen()` | Zeitstempel der ersten Sichtung im ISO-8601-Format oder `null` |
-| `getLastSeen()` | Zeitstempel der letzten Sichtung im ISO-8601-Format oder `null` |
-| `getOnlineTimeSeconds()` | Kumulierte Onlinezeit |
-| `getProperties()` | Unveränderliche benutzerdefinierte Eigenschaften oder eine leere Map |
+| `getUniqueId()` | UUID |
+| `getName()`, `getDisplayName()` | Name und Anzeigename |
+| `isOnline()` | Ob der Spieler beim Lookup online war |
+| `getConnectedProxyName()` | Name des Proxys, zum Beispiel `proxy-1`, oder `null` |
+| `getConnectedServerName()` | Name des Servers, zum Beispiel `lobby-1`, oder `null` |
+| `getSessionId()` | ID der aktuellen Session oder `null` |
+| `firstSeen()`, `lastSeen()` | Zeitstempel als `Instant` oder `null` |
+| `getOnlineTimeSeconds()` | Gesamte Onlinezeit |
+| `getProperties()` | Eigene Properties |
+
+## Spieler auflisten
+
+```java
+api.player().getOnlinePlayers("lobby-1")
+    .thenAccept(players -> logger.info(players.size() + " players on lobby-1"));
+
+api.player().getOnlinePlayerCount("bedwars")
+    .thenAccept(count -> logger.info(count + " players in bedwars"));
+```
+
+`getOnlinePlayers()` und `getOnlinePlayerCount()` ohne Argumente gelten für das ganze Netzwerk.
+
+Für alles andere, auch für Offline-Spieler, nutzt du eine `PlayerQuery`:
+
+```java
+PlayerQuery query = PlayerQuery.create()
+    .filterByLastSeen(Instant.now().minus(Duration.ofDays(7)), null)
+    .sortBy(PlayerQuery.SortField.ONLINE_TIME)
+    .sortOrder(SortOrder.DESC)
+    .limit(10);
+
+api.player().list(query)
+    .thenAccept(players -> players.forEach(player -> logger.info(player.getName())));
+```
+
+Eine Query kann nach Online-Status, Server, Proxy, UUIDs, First und Last Seen, Onlinezeit und per Namenssuche filtern. Sie liefert höchstens 1000 Spieler pro Seite, für die nächste Seite nutzt du `offset`.
 
 ## Spieler verbinden
 
-Rufe `connect(...)` mit dem auf dem Proxy des Spielers registrierten Servernamen auf, zum Beispiel `lobby-1`. Übergib nicht die Server-UUID.
+`connectTo` schickt einen Spieler auf einen Server, eine Gruppe oder einen persistenten Server:
 
-Zum Verbinden von Spielern muss der Provider `simplecloud-api` auf dem Velocity- oder BungeeCord-Proxy installiert sein.
+```java
+api.player().connectTo(playerId, ConnectTarget.groupName("lobby", ServerSelectionMode.MIN_PLAYERS))
+    .thenAccept(outcome -> {
+        if (outcome.status() == ConnectStatus.SUCCESS) {
+            logger.info("Connected to " + outcome.serverName());
+        }
+    });
+```
 
-| Ergebnis | Bedeutung |
+Bei einer Gruppe wählt SimpleCloud einen ihrer `AVAILABLE`-Server. Volle Server werden nicht übersprungen, prüf also vorher die Spielerzahl, wenn das wichtig ist. Wie das geht, zeigt der [Routing-Guide](/de/developer/guides/server-management).
+
+<Note>
+  `connectTo` braucht `simplecloud-api` auf dem Proxy des Spielers. Alle Targets außer `registeredServerName` brauchen zusätzlich [Server Connection](https://dash.simplecloud.app/plugin/install/server-connection-plugin) 1.2.0 oder neuer auf dem Proxy, sonst ist das Ergebnis `SERVER_NOT_REGISTERED`.
+</Note>
+
+| Target | Verbindet mit |
 | --- | --- |
-| `SUCCESS` | Der Spieler wurde mit dem Zielserver verbunden. |
-| `SERVER_NOT_FOUND` | Der Proxy kennt den Namen des Zielservers nicht. |
-| `ALREADY_CONNECTED` | Der Spieler ist bereits mit dem Zielserver verbunden. |
-| `PLAYER_NOT_FOUND` | Wird derzeit nicht von `connect(...)` zurückgegeben; der Leitfaden zum Verschieben von Spielern verwendet es, wenn seine Spielersuche keinen Spieler findet, der online ist. |
-| `CONNECTION_FAILED` | Die Verbindung konnte nicht hergestellt werden, beispielsweise weil der Spieler nicht mehr verfügbar ist. |
+| `ConnectTarget.groupName("lobby")` | Einem Server einer Gruppe. `group(Group)` und `groupId(String)` funktionieren genauso |
+| `ConnectTarget.serverName("lobby-1")` | Einem Server über seinen Cloud-Namen oder einem persistenten Server über seinen Namen |
+| `ConnectTarget.server(Server)` | Einem Server. `serverId(String)` funktioniert genauso |
+| `ConnectTarget.persistentServer(PersistentServer)` | Dem laufenden Server eines persistenten Servers. `persistentServerId(String)` funktioniert genauso |
+| `ConnectTarget.registeredServerName("hub")` | Einem Server über den Namen, unter dem dein Proxy ihn registriert hat, auch wenn SimpleCloud ihn nicht verwaltet |
 
-Unter [Spieler auf einen anderen Server verschieben](/de/developer/guides/player-transfer) findest du einen vollständigen Ablauf zum Verschieben eines Spielers.
+Group-Targets nehmen optional einen `ServerSelectionMode`: `RANDOM` (Standard), `MIN_PLAYERS`, `MAX_PLAYERS` oder `FIRST` für die niedrigste Nummer, also zum Beispiel `lobby-1` vor `lobby-2`.
+
+Das Ergebnis hat einen `status()` und den `serverName()`, den SimpleCloud gewählt hat:
+
+| Status | Bedeutung |
+| --- | --- |
+| `SUCCESS` | Der Spieler ist auf dem Server |
+| `ALREADY_CONNECTED` | Der Spieler war schon auf dem Server |
+| `NO_SERVER_AVAILABLE` | Das Target existiert, hat aber keinen `AVAILABLE`-Server, zum Beispiel eine leere Gruppe oder ein gestoppter persistenter Server |
+| `SERVER_NOT_REGISTERED` | Der Proxy kennt den Server nicht, zum Beispiel weil er gerade erst gestartet ist |
+| `TARGET_NOT_FOUND` | Kein Server, keine Gruppe und kein persistenter Server hat diesen Namen oder diese ID |
+| `PLAYER_NOT_ONLINE` | Der Spieler ist offline |
+| `FAILED` | Der Proxy konnte den Spieler nicht verbinden, zum Beispiel weil ein anderes Plugin es abgebrochen hat |
+
+Ist das Ergebnis unbekannt, schlägt die Future mit einer `CloudApiException` fehl, zum Beispiel wenn der Proxy nicht rechtzeitig antwortet. Der Spieler kann in dem Fall trotzdem verbunden worden sein.
 
 ## Spieler kicken
 
-Übergib eine Adventure-Komponente mit dem Grund, der dem Spieler angezeigt wird:
-
 ```java
-player.kick(Component.text("Der Server startet neu"));
+api.player().kick(playerId, Component.text("Server restarting"))
+    .thenAccept(kicked -> logger.info(kicked ? "Kicked" : "Player was not online"));
 ```
 
-Zum Kicken von Spielern muss der Provider `simplecloud-api` auf dem Velocity- oder BungeeCord-Proxy installiert sein.
+Die Future liefert `false`, wenn der Spieler nicht online ist oder der Proxy ihn nicht kicken konnte.
 
-## Adventure-Inhalte senden
+## Nachrichten senden
 
-`CloudPlayer` implementiert `Audience` von Adventure. Du kannst daher Nachrichten, Actionbars, Titel, Sounds, Bossbars, Bücher sowie Kopf- und Fußzeilen der Spielerliste senden.
+`CloudPlayer` ist eine Adventure-`Audience`. Du kannst ihm also Nachrichten, Titel, Sounds und Bossbars schicken, egal auf welchem Server er gerade ist:
 
 ```java
-player.sendMessage(Component.text("Willkommen!"));
-player.sendActionBar(Component.text("Kampfmodus aktiviert"));
-player.showTitle(Title.title(
-    Component.text("Willkommen"),
-    Component.text("auf dem Server")
-));
+player.sendMessage(Component.text("Welcome back!"));
 ```
 
-Für entfernte Adventure-Inhalte muss der Provider `simplecloud-api` auf dem Paper- oder Folia-Server des Spielers installiert sein.
+Um einem Spieler zu schreiben, den du nur per UUID kennst, oder allen Spielern eines Servers oder einer Gruppe, nutzt du die [Audiences API](/de/developer/api/audiences).
 
-## Onlinezeit und Eigenschaften verwalten
+## Spielerdaten speichern
 
-Spielereigenschaften speichern benutzerdefinierte Zeichenketten für deine Plugins.
+Player-Properties enthalten eigene String-Werte für deine Plugins:
+
+```java
+api.player().updatePlayerProperty(playerId, "rank", "vip");
+api.player().getPlayerProperties(playerId)
+    .thenAccept(properties -> logger.info("Rank: " + properties.get("rank")));
+```
+
+`updatePlayerProperties` mergt in die bestehenden Properties, `setPlayerProperties` ersetzt alle, und `deletePlayerProperty` und `deletePlayerProperties` entfernen Keys. Alle Properties eines Spielers zusammen dürfen als JSON höchstens 4 KB groß sein.
+
+Die Onlinezeit wird in Sekunden gezählt:
 
 | Aufgabe | Methode |
 | --- | --- |
-| Onlinezeit auslesen | `getOnlineTimeSeconds(playerId)` |
-| Onlinezeit festlegen | `setOnlineTimeSeconds(playerId, seconds)` |
-| Onlinezeit zurücksetzen | `resetOnlineTime(playerId)` |
-| Zeit hinzufügen oder entfernen | `addOnlineTimeSeconds(playerId, seconds)` oder `removeOnlineTimeSeconds(playerId, seconds)` |
-| Eine Eigenschaft festlegen | `updatePlayerProperty(playerId, key, value)` |
-| Mehrere Eigenschaften festlegen | `updatePlayerProperties(playerId, properties)` |
-| Eine Eigenschaft löschen | `deletePlayerProperty(playerId, key)` |
-| Mehrere Eigenschaften löschen | `deletePlayerProperties(playerId, keys)` |
+| Lesen | `getOnlineTimeSeconds(playerId)` |
+| Setzen oder zurücksetzen | `setOnlineTimeSeconds(playerId, seconds)`, `resetOnlineTime(playerId)` |
+| Hinzufügen oder abziehen | `addOnlineTimeSeconds(playerId, seconds)`, `removeOnlineTimeSeconds(playerId, seconds)` |
 
-Die Onlinezeit muss zwischen `0` und `Integer.MAX_VALUE` Sekunden liegen. Die Methoden zum Addieren und Subtrahieren lesen den aktuellen Wert, bevor sie das Ergebnis schreiben. Parallele Änderungen können sich deshalb gegenseitig überschreiben.
+Hinzufügen und Abziehen lesen erst den aktuellen Wert und schreiben dann den neuen. Zwei gleichzeitige Änderungen können sich deshalb gegenseitig überschreiben.
 
-Aktualisierungen von Eigenschaften führen die übergebenen Werte mit der vorhandenen Map zusammen; Löschmethoden entfernen nur die angegebenen Schlüssel. Die zusammengeführten Eigenschaften dürfen als JSON höchstens 4 KB groß sein.
+## Sessions, Profile und Client-Settings
+
+| Daten | Methoden |
+| --- | --- |
+| Sessions, eine pro Login mit Login- und Logout-Zeit und Client-Version | `getSessions(playerId)`, `getCurrentSession(playerId)`, `findCurrentSession(playerId)` |
+| Profile, eins pro Name oder Skin, den der Spieler hatte | `getProfiles(playerId)`, `getLatestProfile(playerId)`, `findLatestProfile(playerId)` |
+| Client-Settings wie Sprache, Sichtweite und Haupthand | `getClientSettings(playerId)`, `findClientSettings(playerId)` |
+
+`resetFirstSeen` und `resetLastSeen` löschen die Zeitstempel für First und Last Seen.

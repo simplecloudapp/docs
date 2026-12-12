@@ -1,281 +1,161 @@
 ---
-title: 'API für Serverinstanzen'
-description: 'Finde, untersuche, aktualisiere und stoppe laufende Serverinstanzen'
+title: 'Servers API'
+description: 'Laufende Server finden, prüfen, aktualisieren und stoppen'
 ---
 
-## Verfügbare Kapazität finden
+## Server finden
 
-Die Beispiele verwenden den unter [Installation](/de/developer/installation) erstellten gemeinsamen `CloudApi`-Client und gehören in die Methoden deines Plugins.
+Ein Server ist eine laufende Instanz einer Gruppe oder eines persistenten Servers. Seine ID ändert sich bei jedem Start, sein Name wie `lobby-1` bleibt gleich. Die Beispiele nutzen den gemeinsamen `CloudApi`-Client aus der [Installation](/de/developer/installation).
 
-Mit `ServerQuery` kannst du Instanzen nach Quelle, Zustand, Host oder numerischer ID suchen. Dieses Beispiel berechnet die gemeldeten freien Plätze aller spielbereiten Lobby-Server:
+```java
+api.server().getServerByName("lobby-1")
+    .thenAccept(server -> logger.info(server.getState().name()));
+
+api.server().findServerByNumericalId("lobby", 2)
+    .thenAccept(server -> logger.info(server.isPresent() ? "lobby-2 is running" : "lobby-2 is offline"));
+```
+
+Der Name eines Servers ist `<gruppe>-<nummer>` bei Gruppenservern und der Name des persistenten Servers bei persistenten Servern. Jeder `get...`-Lookup schlägt mit `NOT_FOUND` fehl, wenn kein laufender Server passt, und jeder `find...`-Lookup liefert ein leeres `Optional`. Über die ID findest du einen Server mit `getServerById` und `findServerById`.
+
+Mit einer `ServerQuery` filterst du die Liste der Server:
 
 ```java
 ServerQuery query = ServerQuery.create()
     .filterByServerGroupName("lobby")
-    .filterByState(ServerState.AVAILABLE, ServerState.INGAME);
+    .filterByState(ServerState.AVAILABLE, ServerState.INGAME)
+    .sortBy(ServerQuery.SortField.NUMERICAL_ID);
 
 api.server().getAllServers(query)
-    .thenApply(servers -> servers.stream()
-        .filter(server -> server.getPlayerCount() != null)
-        .mapToInt(server -> Math.max(
-            0,
-            server.getMaxPlayers() - server.getPlayerCount()
-        ))
-        .sum())
-    .thenAccept(capacity ->
-        System.out.println("Lobby-Kapazität: " + capacity));
+    .thenAccept(servers -> logger.info(servers.size() + " lobbies are running"));
 ```
 
-Das Ergebnis ist eine Momentaufnahme und keine Reservierung. Wenn du damit auswählst, mit welchem Server ein Spieler verbunden werden soll, behalte die Routing-Regeln in deiner Anwendung und verarbeite das Verbindungsergebnis. Unter [Spieler mit Autoscaling weiterleiten](/de/developer/guides/server-management) findest du einen vollständigen Routing-Ablauf.
-
-Rufe `getAllServers()` ohne Abfrage auf, um alle Instanzen zurückzugeben, oder verwende `getServersByGroup("lobby")` als Kurzform für einen Gruppennamen. Listenmethoden geben eine leere Liste zurück, wenn nichts übereinstimmt.
+`getServersByGroup("lobby")` ist eine Abkürzung für eine einzelne Gruppe. Listen-Methoden geben eine leere Liste zurück, wenn nichts passt.
 
 <Accordion title="Filter von ServerQuery">
-  Wiederholte Aufrufe eines Filters für mehrere Werte fügen der Abfrage weitere Werte hinzu.
+  Filter mit mehreren Werten matchen jeden davon, und weitere Aufrufe fügen Werte hinzu.
 
-  <ParamField body="filterByServerGroupId(String... ids)" type="ServerQuery">
-    Stimmt mit einer oder mehreren Gruppen-IDs überein.
-  </ParamField>
-
-  <ParamField body="filterByState(ServerState... states)" type="ServerQuery">
-    Stimmt mit einem oder mehreren Lebenszykluszuständen überein.
-  </ParamField>
-
-  <ParamField body="filterByServerhostId(String id)" type="ServerQuery">
-    Stimmt mit Instanzen überein, die auf einem bestimmten Serverhost laufen.
-  </ParamField>
-
-  <ParamField body="filterByPersistentServerId(String id)" type="ServerQuery">
-    Stimmt mit der Instanz eines bestimmten persistenten Servers überein.
-  </ParamField>
-
-  <ParamField body="filterByServerGroupType(GroupServerType... types)" type="ServerQuery">
-    Stimmt mit Quellen des Typs `SERVER` oder `PROXY` überein.
-  </ParamField>
-
-  <ParamField body="filterByServerGroupName(String... names)" type="ServerQuery">
-    Stimmt mit einem oder mehreren Namen von Gruppen oder persistenten Servern überein.
-  </ParamField>
-
-  <ParamField body="filterByServerGroupTags(String... tags)" type="ServerQuery">
-    Stimmt mit Quellen überein, die mindestens einen der angegebenen Tags besitzen.
-  </ParamField>
-
-  <ParamField body="filterByNumericalId(Integer... ids)" type="ServerQuery">
-    Stimmt mit einer oder mehreren numerischen IDs überein.
-  </ParamField>
-
-  <ParamField body="sortBy(String field)" type="ServerQuery">
-    Sortiert nach `created_at`, `updated_at`, `numerical_id` oder `state`.
-  </ParamField>
-
-  <ParamField body="sortOrder(String order)" type="ServerQuery">
-    Verwendet `asc` oder `desc`.
-  </ParamField>
+  | Methode | Matcht |
+  | --- | --- |
+  | `filterByServerGroupName(String...)` | Namen von Gruppen oder persistenten Servern |
+  | `filterByServerGroupId(String...)` | IDs von Gruppen |
+  | `filterByPersistentServerId(String)` | Den Server eines persistenten Servers |
+  | `filterByState(ServerState...)` | Server-States |
+  | `filterByServerGroupType(GroupServerType...)` | `SERVER` oder `PROXY` |
+  | `filterByTags(String...)` | Gruppen oder persistente Server mit einem der Tags |
+  | `filterByNumericalId(Integer...)` | Numerische IDs |
+  | `filterByServerhostId(String)` | Server auf einem Serverhost |
+  | `sortBy(SortField)`, `sortOrder(SortOrder)` | Sortierung nach `CREATED_AT`, `UPDATED_AT`, `NUMERICAL_ID` oder `STATE`, auf- oder absteigend |
+  | `limit(int)`, `offset(int)` | Paginierung |
 </Accordion>
 
-## Einzelnen Server suchen
+## Aktuellen Server abfragen
 
-Suche eine Instanz anhand ihrer eindeutigen ID oder anhand ihres Gruppennamens und ihrer numerischen ID:
-
-```java
-api.server().getServerById("server-uuid")
-    .thenAccept(server -> System.out.println(server.getState()));
-
-api.server().getServerByNumericalId("lobby", 1)
-    .thenAccept(server -> System.out.println(server.getServerId()));
-```
-
-Das zurückgegebene Future schlägt fehl, wenn kein passender Server vorhanden ist.
-
-### Aktuellen Server abrufen
-
-Code, der innerhalb eines von SimpleCloud verwalteten Servers ausgeführt wird, kann seine eigene Instanz ermitteln:
+Code auf einem von SimpleCloud gestarteten Server findet seinen eigenen Server:
 
 ```java
 api.server().getCurrentServer()
-    .thenAccept(server -> System.out.println(server.getServerId()));
+    .thenAccept(server -> logger.info("Running as " + server.getServerId()));
 ```
 
-`getCurrentServer()` verwendet die Umgebungsvariable `SIMPLECLOUD_UNIQUE_ID`. Das zurückgegebene Future schlägt fehl, wenn der aktuelle Prozess keiner Instanz zugeordnet ist.
+Außerhalb eines SimpleCloud-Servers schlägt `getCurrentServer()` mit `IllegalStateException` fehl.
 
-## Auf die zugehörige Konfiguration zugreifen
-
-Jede Instanz gehört entweder zu einer Gruppe oder zu einem persistenten Server. `getServerBase()` stellt deren gemeinsame Konfiguration bereit; `getGroup()` und `getPersistentServer()` geben Zugriff auf quellenspezifische Felder.
-
-Um zu ändern, wie Instanzen erstellt werden, aktualisiere stattdessen die zugehörige [Gruppe](/de/developer/api/groups) oder den zugehörigen [persistenten Server](/de/developer/api/persistent-servers).
+Setz den State des aktuellen Servers, wenn dein Spiel die Phase wechselt, zum Beispiel beim Start einer Runde:
 
 ```java
-api.server().getServerById("server-uuid")
-    .thenAccept(server -> {
-        if (server.isFromGroup()) {
-            System.out.println("Gruppe: " + server.getGroup().getName());
-        } else {
-            System.out.println(
-                "Persistent server: " +
-                server.getPersistentServer().getName()
-            );
-        }
-
-        System.out.println(
-            "Configured slots: " + server.getServerBase().getMaxPlayers()
-        );
-    });
+api.server().setCurrentServerState(ServerState.INGAME);
 ```
 
-Für eine Instanz ist nur eine der Methoden `getGroup()` und `getPersistentServer()` verfügbar. Vermeide die veraltete Methode `getServerGroup()`, die bei Instanzen persistenter Server eine Exception auslöst.
+Ein `INGAME`-Server zeigt anderen Plugins, dass gerade ein Spiel läuft, und [`connectTo`](/de/developer/api/players#spieler-verbinden) wählt ihn für eine Gruppe nicht mehr aus. Mit `updateCurrentServer` änderst du andere Felder des aktuellen Servers.
 
-## Instanz aktualisieren
+## Konfiguration lesen
 
-`UpdateServerRequest` ändert nur die von dir festgelegten Felder:
+Jeder Server gehört zu einer Gruppe oder einem persistenten Server. `getServerBase()` gibt die gemeinsamen Felder von beiden zurück, `getGroup()` und `getPersistentServer()` das, wozu der Server gehört:
+
+```java
+api.server().getServerByName("lobby-1").thenAccept(server -> {
+    if (server.isFromGroup()) {
+        logger.info("Group: " + server.getGroup().getName());
+    } else {
+        logger.info("Persistent server: " + server.getPersistentServer().getName());
+    }
+});
+```
+
+Um zu ändern, wie neue Server starten, aktualisierst du die [Gruppe](/de/developer/api/groups) oder den [persistenten Server](/de/developer/api/persistent-servers) statt des Servers.
+
+## Server aktualisieren
+
+`updateServer` ändert nur die Felder, die du setzt, und nur für diesen Server:
 
 ```java
 UpdateServerRequest update = UpdateServerRequest.builder()
     .maxPlayers(64)
-    .maxMemory(2048)
     .build();
 
-api.server().updateServer("server-uuid", update)
-    .thenAccept(server ->
-        System.out.println("Aktualisierte Plätze: " + server.getMaxPlayers()));
+api.server().updateServer("server-id", update);
 ```
 
-Der Builder unterstützt `state`, `properties`, `minMemory`, `maxMemory` und `maxPlayers`. Änderungen gelten für diese Instanz, nicht für ihre zugehörige Konfiguration.
+Du kannst `state`, `properties`, `minMemory`, `maxMemory` und `maxPlayers` setzen. Die Spielerzahl meldet SimpleCloud selbst.
 
-`playerCount` ist eine vom Serverhost gemeldete Laufzeit-Beobachtung. Die HTTP-API behandelt das Feld als schreibgeschützt und weist es in Update-Anfragen als unbekannt zurück.
+## Properties speichern
 
-Die Plattform meldet normalerweise `state`. Lege diesen Wert nur fest, wenn deine Integration für diese Meldung zuständig ist.
-
-## Instanzeigenschaften verwalten
-
-Eigenschaften verknüpfen Anwendungsdaten mit einer einzelnen Instanz. Aktualisierungen werden mit der vorhandenen Map zusammengeführt.
+Properties hängen eigene Daten an einen Server und sind weg, sobald er stoppt:
 
 ```java
-api.server().updateServerProperties(
-    "server-uuid",
-    Map.of("gameMode", "competitive", "map", "castle")
-);
-
-api.server().deleteServerProperty("server-uuid", "map");
+api.server().updateServerProperties("server-id", Map.of("map", "castle", "mode", "duels"));
+api.server().deleteServerProperty("server-id", "mode");
 ```
 
-Verwende `updateServerProperty`, um einen einzelnen Schlüssel festzulegen, und `deleteServerProperties`, um mehrere Schlüssel zu entfernen. Jede Methode gibt die daraus resultierende Eigenschafts-Map zurück.
+`updateServerProperties` und `updateServerProperty` mergen in die bestehenden Properties, `setServerProperties` ersetzt alle, und `deleteServerProperties` entfernt mehrere Keys. Jede Methode gibt die resultierenden Properties zurück.
 
-## Instanz stoppen
+## Command senden
 
 ```java
-api.server().stopServer("server-uuid")
-    .thenRun(() -> System.out.println("Stopp eingeleitet"));
+api.server().sendCommand("server-id", "say Restarting in 5 minutes");
 ```
 
-Das Future wird abgeschlossen, wenn SimpleCloud den Stopp einleitet, nicht erst nach Abschluss der Bereinigung. Verwende [Events für Serverzustände](/de/developer/api/events), wenn dein Plugin die späteren Übergänge im Lebenszyklus beobachten muss.
+Die Future ist fertig, wenn der Controller den Command angenommen hat, nicht wenn der Server ihn ausgeführt hat. `executeWorkflow("server-id", "workflow-id")` führt einen manuellen Workflow auf einem Server aus.
+
+## Server stoppen
+
+```java
+api.server().stopServer("server-id");
+```
+
+Die Future ist fertig, wenn der Controller den Stop angenommen hat. Abonniere [Server-Events](/de/developer/api/events), um zu erfahren, wann der Server gestoppt ist.
 
 <Warning>
-  Das Stoppen einer Instanz deaktiviert weder ihre Gruppe noch ihren persistenten Server. SimpleCloud kann eine Ersatzinstanz erstellen, um die Quellkonfiguration einzuhalten. Ändere diese Konfiguration zuerst, wenn der Server offline bleiben muss.
+  Das Stoppen eines Servers ändert seine Gruppe nicht. Läuft die Gruppe danach mit weniger Servern, als ihr Scaling braucht, startet SimpleCloud einen neuen. Setz vorher `active` der Gruppe auf `false`, wenn die Server offline bleiben sollen.
 </Warning>
 
-## Servermodell
+## Server-Model
 
-<ResponseField name="serverId" type="string" required>
-  Eindeutige Instanz-ID.
-</ResponseField>
-
-<ResponseField name="numericalId" type="integer" required>
-  Numerische ID innerhalb der Quellgruppe oder des persistenten Servers.
-</ResponseField>
-
-<ResponseField name="serverGroupId" type="string | null">
-  ID der Quellgruppe oder `null` bei einer Instanz eines persistenten Servers.
-</ResponseField>
-
-<ResponseField name="persistentServerId" type="string | null">
-  ID des persistenten Quellservers oder `null` bei einer Gruppeninstanz.
-</ResponseField>
-
-<ResponseField name="serverhostId" type="string" required>
-  Serverhost, auf dem die Instanz läuft.
-</ResponseField>
-
-<ResponseField name="networkId" type="string" required>
-  Netzwerk, zu dem die Instanz gehört.
-</ResponseField>
-
-<ResponseField name="ip" type="string | null">
-  Zugewiesene IP-Adresse oder `null`, solange keine verfügbar ist.
-</ResponseField>
-
-<ResponseField name="port" type="integer | null">
-  Zugewiesener Port oder `null`, solange keiner verfügbar ist.
-</ResponseField>
-
-<ResponseField name="minMemory" type="integer" required>
-  Minimaler Arbeitsspeicher in MB.
-</ResponseField>
-
-<ResponseField name="maxMemory" type="integer" required>
-  Maximaler Arbeitsspeicher in MB.
-</ResponseField>
-
-<ResponseField name="cpuUsage" type="number | null">
-  Aktuelle CPU-Auslastung in Prozent oder `null`, wenn sie nicht verfügbar ist.
-</ResponseField>
-
-<ResponseField name="memoryUsage" type="number | null">
-  Aktuelle Arbeitsspeichernutzung in MB oder `null`, wenn sie nicht verfügbar ist.
-</ResponseField>
-
-<ResponseField name="playerCount" type="integer | null">
-  Aktuelle Anzahl verbundener Spieler oder `null`, wenn sie nicht verfügbar ist.
-</ResponseField>
-
-<ResponseField name="maxPlayers" type="integer" required>
-  Spielerlimit der Instanz.
-</ResponseField>
-
-<ResponseField name="state" type="ServerState" required>
-  Aktueller Lebenszykluszustand.
-</ResponseField>
-
-<ResponseField name="createdAt" type="string" required>
-  Erstellungszeitpunkt im ISO-8601-Format.
-</ResponseField>
-
-<ResponseField name="updatedAt" type="string" required>
-  Zeitpunkt der letzten Aktualisierung im ISO-8601-Format.
-</ResponseField>
-
-<ResponseField name="lastActivity" type="string | null">
-  Zeitstempel der letzten Aktivität im ISO-8601-Format oder `null`, wenn er nicht verfügbar ist.
-</ResponseField>
-
-<ResponseField name="properties" type="Map<String, Object> | null">
-  Instanzeigenschaften oder `null`, wenn keine verfügbar sind.
-</ResponseField>
-
-<ResponseField name="blueprint" type="Blueprint | null">
-  Reservierter Accessor. Die aktuelle Implementierung gibt `null` zurück; verwende stattdessen die Quellkonfiguration.
-</ResponseField>
-
-<ResponseField name="serverBase" type="ServerBase" required>
-  Gemeinsame Konfiguration der Quellgruppe oder des persistenten Servers.
-</ResponseField>
-
-<ResponseField name="group" type="Group | null">
-  Quellgruppe oder `null` bei einer Instanz eines persistenten Servers.
-</ResponseField>
-
-<ResponseField name="persistentServer" type="PersistentServer | null">
-  Persistenter Quellserver oder `null` bei einer Gruppeninstanz.
-</ResponseField>
-
-## Serverzustände
-
-| Zustand | Bedeutung |
+| Methode | Wert |
 | --- | --- |
-| `UNKNOWN_STATE` | Unbekannt oder nicht angegeben. |
-| `PREPARING` | SimpleCloud bereitet die Instanz vor. |
-| `STARTING` | Der Serverprozess wird gestartet. |
-| `AVAILABLE` | Bereit, Verbindungen anzunehmen. |
-| `INGAME` | Wird mit aktiven Spielern ausgeführt. |
-| `STOPPING` | Das Herunterfahren läuft. |
-| `CLEANUP` | Der Prozess wurde beendet und die Bereinigung läuft. |
+| `getServerId()` | Server-ID, bei jedem Start neu |
+| `getNumericalId()` | Nummer innerhalb der Gruppe, zum Beispiel `1` für `lobby-1` |
+| `getServerGroupId()` | ID der Gruppe oder `null` bei einem persistenten Server |
+| `getPersistentServerId()` | ID des persistenten Servers oder `null` bei einem Gruppenserver |
+| `getServerhostId()` | Serverhost, auf dem der Server läuft, oder `null` |
+| `getIp()`, `getPort()` | Adresse oder `null`, bis sie vergeben ist |
+| `getState()` | Aktueller State |
+| `getPlayerCount()`, `getMaxPlayers()` | Spieler online und Spielerlimit |
+| `getMinMemory()`, `getMaxMemory()` | Arbeitsspeicher in MB |
+| `getCpuUsage()`, `getMemoryUsage()` | Ressourcenverbrauch oder `null`, wenn unbekannt |
+| `getProperties()` | Eigene Properties oder `null` |
+| `getBlueprint()` | Blueprint, den der Server nutzt, oder `null` |
+| `createdAt()`, `updatedAt()`, `lastActivity()` | Zeitstempel als `Instant` |
+
+## Server-States
+
+| State | Bedeutung |
+| --- | --- |
+| `QUEUED` | Der Controller hat den Server erstellt, aber noch keinem Serverhost zugewiesen |
+| `PREPARING` | Der Serverhost bereitet die Dateien vor |
+| `STARTING` | Der Serverprozess startet |
+| `AVAILABLE` | Bereit für Spieler |
+| `INGAME` | Ein Spiel läuft |
+| `STOPPING` | Der Server fährt herunter |
+| `CLEANUP` | Der Prozess ist beendet und der Serverhost räumt auf |
+| `STOPPED` | Der Server ist gestoppt |
+| `UNKNOWN_STATE` | Unbekannter State |

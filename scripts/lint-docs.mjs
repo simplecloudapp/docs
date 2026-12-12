@@ -2,7 +2,7 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const staged = process.argv.includes("--staged");
@@ -111,7 +111,7 @@ function repositoryPages() {
   return ["en", "de"].flatMap((language) =>
     walk(join(root, language))
       .filter((path) => path.endsWith(".mdx"))
-      .map((path) => relative(root, path)),
+      .map((path) => relative(root, path).split(sep).join("/")),
   );
 }
 

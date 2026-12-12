@@ -5,244 +5,160 @@ description: 'Create, query, update, and delete persistent servers'
 
 ## Create a persistent server
 
-A persistent server keeps one server configuration and does not scale to multiple instances like a group.
-
-The examples use the shared `CloudApi` client created in [Installation](/en/developer/installation) and belong inside your plugin's methods.
-
-This example creates `survival-1` with a new Paper blueprint. Because the persistent server is active, SimpleCloud starts its instance and replaces it after a stop.
+A persistent server is a single server that keeps its files on one serverhost, such as a survival world. Unlike a group, it never runs more than one server. The examples use the shared `CloudApi` client created in [Installation](/en/developer/installation).
 
 ```java
 CreatePersistentServerRequest request = CreatePersistentServerRequest.builder()
-    .name("survival-1")
-    .type(GroupServerType.SERVER)
+    .name("survival")
     .minMemory(2048)
     .maxMemory(4096)
     .maxPlayers(80)
+    .serverhostId("serverhost-id")
     .createBlueprint(CreateBlueprintRequest.builder()
         .configurator("paper")
         .serverSoftware("paper")
         .minecraftVersion("1.21.11")
         .build())
-    .active(true)
-    .serverhostId("serverhost-uuid")
-    .tags(List.of("survival", "production"))
     .build();
 
 api.persistentServer().createPersistentServer(request)
-    .thenAccept(server -> System.out.println(
-        "Created " + server.getName() + " with ID " + server.getPersistentServerId()));
+    .thenAccept(server -> logger.info("Created " + server.getName()));
 ```
 
-To use an existing blueprint instead, replace `createBlueprint(...)` with a source:
-
-```java
-.source(SourceConfig.builder()
-    .type(SourceType.BLUEPRINT)
-    .blueprint("blueprint-uuid")
-    .build())
-```
-
-Set either `source` or `createBlueprint`, not both.
+While the persistent server is active, SimpleCloud keeps its server running and starts it again after it stops. To use an existing [blueprint](/en/developer/api/blueprints), set a `source` instead of `createBlueprint`, as for [groups](/en/developer/api/groups#create-a-group).
 
 <Accordion title="CreatePersistentServerRequest fields">
-  <ParamField body="name" type="string" required>
-    Use up to 100 ASCII letters, digits, underscores, or hyphens (`[A-Za-z0-9_-]`). Persistent server names are unique within the network.
-
-    Name matching is case-insensitive, so `Survival-1` and `survival-1` identify the same persistent server. Creating or renaming a persistent server to a case-only variation of an existing name returns `409 Conflict`.
-
-    A persistent server and a group may share a name.
+  <ParamField body="name" type="String" required>
+    Up to 100 letters, digits, underscores, or hyphens. Names are unique and case-insensitive. A persistent server and a group may share a name.
   </ParamField>
 
-  <ParamField body="type" type="GroupServerType | null">
+  <ParamField body="type" type="GroupServerType">
     `SERVER` or `PROXY`. Defaults to `SERVER`.
   </ParamField>
 
-  <ParamField body="minMemory" type="integer | null">
-    Minimum memory in MB.
+  <ParamField body="minMemory, maxMemory" type="Integer">
+    Memory in MB.
   </ParamField>
 
-  <ParamField body="maxMemory" type="integer | null">
-    Maximum memory in MB.
-  </ParamField>
-
-  <ParamField body="maxPlayers" type="integer | null">
+  <ParamField body="maxPlayers" type="Integer">
     Player limit. Defaults to `50`.
   </ParamField>
 
-  <ParamField body="createBlueprint" type="CreateBlueprintRequest | null">
-    Blueprint to create for this persistent server.
+  <ParamField body="serverhostId" type="String">
+    Serverhost that stores the files and runs the server.
   </ParamField>
 
-  <ParamField body="source" type="SourceConfig | null">
-    Existing blueprint or container image to use. Do not set this together with `createBlueprint`.
+  <ParamField body="active" type="Boolean">
+    Whether SimpleCloud keeps the server running. Defaults to `true`.
   </ParamField>
 
-  <ParamField body="active" type="boolean | null">
-    Whether SimpleCloud should keep an instance running. Defaults to `true`.
-  </ParamField>
-
-  <ParamField body="priority" type="integer | null">
+  <ParamField body="priority" type="Integer">
     Persistent server priority.
   </ParamField>
 
-  <ParamField body="serverhostId" type="string | null">
-    ID of the assigned serverhost.
+  <ParamField body="source" type="SourceConfig">
+    Existing blueprint or container image. Don't combine it with `createBlueprint`.
   </ParamField>
 
-  <ParamField body="workflows" type="WorkflowsConfig | null">
-    Lifecycle and manual workflows.
+  <ParamField body="createBlueprint" type="CreateBlueprintRequest">
+    Blueprint to create together with the persistent server.
   </ParamField>
 
-  <ParamField body="properties" type="Map<String, Object> | null">
-    Custom properties.
+  <ParamField body="workflows" type="WorkflowsConfig">
+    Workflows that run when the server starts or stops, and workflows you can run manually.
   </ParamField>
 
-  <ParamField body="tags" type="List<String> | null">
-    Tags used to organize and filter persistent servers.
+  <ParamField body="properties" type="Map<String, Object>">
+    Custom data for your plugins.
+  </ParamField>
+
+  <ParamField body="tags" type="List<String>">
+    Tags to organize and filter persistent servers.
   </ParamField>
 </Accordion>
 
 ## Find persistent servers
 
-Find one persistent server by name or ID:
-
 ```java
-api.persistentServer().getPersistentServerByName("survival-1")
-    .thenAccept(server -> System.out.println(server.getPersistentServerId()));
-
-api.persistentServer().getPersistentServerById("persistent-server-uuid")
-    .thenAccept(server -> System.out.println(server.getName()));
+api.persistentServer().getPersistentServerByName("survival")
+    .thenAccept(server -> logger.info(server.getPlayerCount() + " players on survival"));
 ```
 
-Both methods complete exceptionally when no persistent server matches. Name lookups are case-insensitive.
+`getPersistentServerByName` and `getPersistentServerById` fail with `NOT_FOUND` when nothing matches, while `findPersistentServerByName` and `findPersistentServerById` complete with an empty `Optional`.
 
-Use a query to filter the list:
+Filter the list with a `PersistentServerQuery`:
 
 ```java
 PersistentServerQuery query = PersistentServerQuery.create()
     .filterByActive(true)
-    .filterByTags("survival", "production")
-    .limit(20);
+    .filterByTags("survival");
 
 api.persistentServer().getAllPersistentServers(query)
-    .thenAccept(servers -> servers.forEach(server ->
-        System.out.println(server.getName() + ": " + server.getPlayerCount())));
+    .thenAccept(servers -> servers.forEach(server -> logger.info(server.getName())));
 ```
 
-The query can filter by tags, active state, and serverhost ID. Call `getAllPersistentServers()` without a query to return every persistent server.
+A query can also filter by name, type, serverhost, and blueprint ID, and page with `limit` and `offset`.
+
+The running server of a persistent server is a normal [server](/en/developer/api/servers). Find it by the persistent server's name, such as `getServerByName("survival")`.
 
 ## Update a persistent server
 
-Only fields set on `UpdatePersistentServerRequest` are changed:
+`updatePersistentServer` changes only the fields you set:
 
 ```java
 UpdatePersistentServerRequest update = UpdatePersistentServerRequest.builder()
     .maxMemory(6144)
-    .maxPlayers(100)
     .build();
 
-api.persistentServer()
-    .updatePersistentServer("persistent-server-uuid", update)
-    .thenAccept(server -> System.out.println("Updated " + server.getName()));
+api.persistentServer().updatePersistentServer("persistent-server-id", update);
 ```
 
-You can update the name, type, memory, player limit, active state, priority, assigned serverhost, source, workflows, properties, and tags.
+`replacePersistentServer` replaces the whole configuration and resets unset fields to their defaults.
 
-## Manage properties
-
-Use the property methods to change custom properties without updating the rest of the configuration:
+## Store properties
 
 ```java
 api.persistentServer().updatePersistentServerProperties(
-    "persistent-server-uuid",
-    Map.of("gameMode", "SURVIVAL", "region", "eu-central")
-).thenAccept(properties -> System.out.println("Properties: " + properties));
-
-api.persistentServer()
-    .deletePersistentServerProperty("persistent-server-uuid", "region")
-    .thenAccept(properties -> System.out.println("Properties: " + properties));
+    "persistent-server-id",
+    Map.of("seed", "12345", "region", "eu"));
+api.persistentServer().deletePersistentServerProperty("persistent-server-id", "region");
 ```
 
-`updatePersistentServerProperties` merges the supplied values with the existing properties. You can also update one property or delete multiple properties.
+`updatePersistentServerProperties` and `updatePersistentServerProperty` merge into the existing properties, `setPersistentServerProperties` replaces all of them, and `deletePersistentServerProperties` removes several keys. Each method returns the resulting properties.
+
+## Run a workflow
+
+```java
+api.persistentServer().executeWorkflow("persistent-server-id", "backup");
+```
 
 ## Delete a persistent server
 
 ```java
-api.persistentServer()
-    .deletePersistentServer("persistent-server-uuid")
-    .thenRun(() -> System.out.println("Deleted persistent server"));
+api.persistentServer().deletePersistentServer("persistent-server-id");
 ```
 
-<Warning>
-  Deactivate the persistent server first, stop its instance, and delete the configuration after the instance stops. Its files remain on the serverhost.
-</Warning>
+Deleting a persistent server also deletes its blueprint. Set `active` to `false` and wait until its server has stopped before you delete it. The files stay on the serverhost.
+
+To turn a persistent server into a scaling group, use `convertToGroup("persistent-server-id", hosts, scaling)`.
 
 ## Persistent server model
 
-`PersistentServer` extends `ServerBase` and provides the following fields.
+`PersistentServer` shares its fields with groups through `ServerBase`.
 
-<ResponseField name="persistentServerId" type="string" required>
-  Unique persistent server ID.
-</ResponseField>
-
-<ResponseField name="name" type="string" required>
-  Persistent server name.
-</ResponseField>
-
-<ResponseField name="type" type="GroupServerType" required>
-  `SERVER`, `PROXY`, or `UNKNOWN_SERVER`.
-</ResponseField>
-
-<ResponseField name="minMemory" type="integer | null">
-  Minimum memory in MB.
-</ResponseField>
-
-<ResponseField name="maxMemory" type="integer | null">
-  Maximum memory in MB.
-</ResponseField>
-
-<ResponseField name="maxPlayers" type="integer | null">
-  Player limit.
-</ResponseField>
-
-<ResponseField name="active" type="boolean | null">
-  Whether SimpleCloud should keep an instance running.
-</ResponseField>
-
-<ResponseField name="priority" type="integer | null">
-  Persistent server priority.
-</ResponseField>
-
-<ResponseField name="serverhostId" type="string | null">
-  Assigned serverhost ID.
-</ResponseField>
-
-<ResponseField name="playerCount" type="integer" required>
-  Current player count, or `0` when no instance is running.
-</ResponseField>
-
-<ResponseField name="source" type="SourceConfig | null">
-  Blueprint or container image source.
-</ResponseField>
-
-<ResponseField name="workflows" type="WorkflowsConfig | null">
-  Lifecycle and manual workflows.
-</ResponseField>
-
-<ResponseField name="properties" type="Map<String, Object> | null">
-  Custom properties.
-</ResponseField>
-
-<ResponseField name="tags" type="List<String> | null">
-  Tags used for filtering and organization.
-</ResponseField>
-
-<ResponseField name="createdAt" type="string" required>
-  Creation timestamp in ISO 8601 format.
-</ResponseField>
-
-<ResponseField name="updatedAt" type="string" required>
-  Last update timestamp in ISO 8601 format.
-</ResponseField>
-
-Use `api.server()` to work with the running instance. Its `getPersistentServerId()` method links it back to this configuration.
+| Method | Value |
+| --- | --- |
+| `getPersistentServerId()` | Persistent server ID |
+| `getName()` | Name, also the name of its running server |
+| `getType()` | `SERVER` or `PROXY` |
+| `getMinMemory()`, `getMaxMemory()` | Memory in MB, or `null` |
+| `getMaxPlayers()` | Player limit, or `null` |
+| `isActive()` | Whether SimpleCloud keeps the server running, or `null` |
+| `getPriority()` | Priority, or `null` |
+| `getServerhostId()` | Assigned serverhost, or `null` |
+| `getPlayerCount()` | Players online, `0` when the server isn't running |
+| `getSource()` | Blueprint or image, or `null` |
+| `getWorkflows()` | Workflow configuration, or `null` |
+| `getProperties()` | Custom properties, or `null` |
+| `getTags()` | Tags, or `null` |
+| `createdAt()`, `updatedAt()` | Timestamps as `Instant` |

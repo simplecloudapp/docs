@@ -126,7 +126,8 @@ export const DependencySnippet = ({
       .join("\n");
     const depLines = dependencies
       .map((dep) => {
-        const scope = dep.type === "compileOnly" ? "provided" : "compile";
+        const scope =
+          dep.type === "compileOnly" ? "provided" : dep.type === "testImplementation" ? "test" : "compile";
         const comment = dep.comment ? `    <!-- ${dep.comment} -->\n` : "";
         return `${comment}    <dependency>
       <groupId>${dep.groupId}</groupId>
