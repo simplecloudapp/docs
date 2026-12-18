@@ -54,6 +54,10 @@ Do not set both `createBlueprint` and an existing blueprint or image source.
 
     Name matching is case-insensitive, so `Lobby` and `lobby` identify the same group. Creating or renaming a group to a case-only variation of an existing name returns `409 Conflict`.
 
+    The name `persistent` is reserved in any capitalization. Creating a group with that name or renaming a group to it returns `400 Bad Request`. Names that only contain it, such as `persistent-1`, are allowed.
+
+    A group that already has the name keeps it, and you can still update its other fields.
+
     A group and a persistent server may share a name.
   </ParamField>
 
