@@ -78,6 +78,10 @@
                   "en/manual/plugin/npcs",
                   "en/manual/plugin/placeholders"
                 ]
+              },
+              {
+                "group": "Integrations",
+                "pages": ["en/manual/integrations/ai-assistants"]
               }
             ]
           },
@@ -178,6 +182,10 @@
                   "de/manual/plugin/npcs",
                   "de/manual/plugin/placeholders"
                 ]
+              },
+              {
+                "group": "Integrations",
+                "pages": ["de/manual/integrations/ai-assistants"]
               }
             ]
           },

@@ -1,0 +1,292 @@
+---
+title: "SimpleCloud mit Claude und ChatGPT verbinden"
+description: "Lass Claude oder ChatGPT deine SimpleCloud-Netzwerke mit deinen Dashboard-Berechtigungen verwalten"
+---
+
+## Was die Verbindung macht
+
+SimpleCloud betreibt unter `https://auth.simplecloud.app/mcp` einen
+Remote-MCP-Server. Wenn du Claude oder ChatGPT damit verbindest, kann der
+Assistent deine Netzwerke aus einem Chat heraus lesen und verwalten.
+
+Der Assistent handelt in deinem Namen. Er sieht jedes Netzwerk, in dem du
+Mitglied bist, und darf nur, was deine Rolle im Dashboard erlaubt. Du meldest
+dich mit deinem SimpleCloud-Konto an und kannst die App jederzeit trennen.
+
+## SimpleCloud zu deinem Assistenten hinzufügen
+
+Du brauchst ein SimpleCloud-Konto, das zu mindestens einem Netzwerk gehört.
+
+<Tabs>
+  <Tab title="Claude">
+    Diese Schritte funktionieren auf claude.ai. Connectors, die du dort
+    hinzufügst, stehen auch in der Desktop-App von Claude bereit.
+
+    Bei einem Team- oder Enterprise-Plan fügt zuerst ein Owner den Connector
+    hinzu. Unter
+    [Organization settings > Connectors](https://claude.ai/admin-settings/connectors)
+    wählt der Owner **Add**, zeigt auf **Custom**, wählt **Web** und macht mit
+    Schritt 2 weiter. Mitglieder wählen danach beim Connector **Connect**.
+
+    <Steps>
+      <Step title="Eigenen Connector hinzufügen">
+        Öffne [Connectors](https://claude.ai/customize/connectors), wähle
+        **+ Add** und dann **Add custom connector**.
+      </Step>
+
+      <Step title="Server-URL eingeben">
+        Gib `https://auth.simplecloud.app/mcp` ein und wähle **Continue**.
+      </Step>
+
+      <Step title="Anmeldemethode wählen">
+        Wähle unter **Sign-in method** die Option **OAuth** und dann **Claude's
+        OAuth client (CIMD)**. Wähle **Add**.
+      </Step>
+
+      <Step title="Anmelden">
+        Wähle **Connect** und
+        [melde dich bei SimpleCloud an](#anmelden-und-zugriff-erlauben).
+      </Step>
+    </Steps>
+
+    Um SimpleCloud in einem Chat zu nutzen, wähle **+** im Nachrichtenfeld,
+    öffne **Connectors** und schalte SimpleCloud ein.
+  </Tab>
+
+  <Tab title="Claude Code">
+    <Steps>
+      <Step title="Server hinzufügen">
+        Führe Folgendes aus:
+
+        ```bash
+        claude mcp add --transport http simplecloud https://auth.simplecloud.app/mcp
+        ```
+
+        Ergänze `--scope user`, um SimpleCloud in all deinen Projekten zu
+        nutzen.
+      </Step>
+
+      <Step title="Anmelden">
+        Führe Folgendes aus:
+
+        ```bash
+        claude mcp login simplecloud
+        ```
+
+        Du kannst auch `/mcp` in Claude Code ausführen und **simplecloud**
+        wählen. Dein Browser öffnet sich, damit du dich
+        [bei SimpleCloud anmelden](#anmelden-und-zugriff-erlauben) kannst.
+      </Step>
+    </Steps>
+
+    <Check>
+      `claude mcp list` zeigt `simplecloud` als verbunden an.
+    </Check>
+  </Tab>
+
+  <Tab title="ChatGPT">
+    ChatGPT unterstützt eigene MCP-Server in Business-, Enterprise- und
+    Edu-Workspaces auf chatgpt.com. Ein Admin oder Owner des Workspaces fügt
+    den Server hinzu.
+
+    <Steps>
+      <Step title="Eigenen MCP-Server hinzufügen">
+        Öffne [Plugins](https://chatgpt.com/plugins), wähle **+** und dann
+        **Add custom MCP server**.
+      </Step>
+
+      <Step title="Verbindung eingeben">
+        Gib `SimpleCloud` als Namen ein. Trage unter **Connection** die Adresse
+        `https://auth.simplecloud.app/mcp` ein und wähle OAuth als
+        Authentifizierung.
+      </Step>
+
+      <Step title="Plugin erstellen">
+        Lies den Warnhinweis. Bestätige ihn mit **I understand and want to
+        continue** und wähle danach **Create as a plugin**.
+      </Step>
+
+      <Step title="Anmelden">
+        Folge der Anmeldung und
+        [erlaube den Zugriff in SimpleCloud](#anmelden-und-zugriff-erlauben).
+      </Step>
+    </Steps>
+
+    Danach veröffentlicht der Admin das Plugin im Workspace. Jedes Mitglied
+    meldet sich bei der ersten Nutzung bei SimpleCloud an.
+
+    Um SimpleCloud in einem Chat zu nutzen, tippe `@` ins Nachrichtenfeld und
+    wähle SimpleCloud.
+  </Tab>
+</Tabs>
+
+## Anmelden und Zugriff erlauben
+
+Beim Verbinden öffnet sich eine SimpleCloud-Seite. Melde dich mit dem Konto an,
+das du für das Dashboard nutzt.
+
+Danach zeigt SimpleCloud **Allow access to SimpleCloud**. Prüfe, ob der Text
+deine App und ihre Website nennt, etwa Claude at claude.ai, und prüfe das Konto
+unter **Signed in as**. Wähle **Allow**, um
+die Verbindung herzustellen, oder **Deny**, um abzubrechen.
+
+Läuft die App auf deinem Computer, etwa Claude Code, warnt dich die Seite, dass
+sich ein anderes Programm als diese App ausgeben könnte. Wähle **Allow** nur,
+wenn du die Verbindung gerade selbst gestartet hast.
+
+<Check>
+  Der Browser kehrt zu deinem Assistenten zurück. Bitte ihn, deine Netzwerke
+  aufzulisten, um die Verbindung zu prüfen.
+</Check>
+
+## Was der Assistent kann
+
+Der Assistent arbeitet in den Netzwerken, in denen du Mitglied bist, mit deiner
+jeweiligen Rolle. Was deine Rolle im Dashboard nicht darf, darf auch der
+Assistent nicht.
+
+Er kann:
+
+- deine Netzwerke auflisten und Server, Servergruppen, persistente Server,
+  Spieler, Plugins, Blueprints, Serverhosts, Metriken und Audit-Ereignisse
+  abrufen;
+- Server starten und stoppen und alles ändern, was deine Rolle im Dashboard
+  ändern darf, etwa Servergruppen, persistente Server, Plugins, Blueprints,
+  Umgebungsvariablen und Spieler;
+- eine Servergruppe oder einen persistenten Server anlegen, jeweils mit einem
+  neuen Blueprint und den Standard-Plugins;
+- Spieleraktivität anzeigen und Server-Logs durchsuchen; und
+- Dateien auf einem Serverhost auflisten, verschieben und löschen sowie
+  Textdateien lesen und schreiben.
+
+Die Datei-Werkzeuge funktionieren nur auf Serverhosts, deren **File access**
+auf **SimpleCloud gateway** steht. Um das zu ändern, öffne
+[Settings > Server Hosts](https://dash.simplecloud.app/redirect?target=%2Fsettings%2Fserverhosts)
+und wähle beim Serverhost **Edit**.
+
+Der Assistent kann nicht:
+
+- Secrets oder den Verschlüsselungsschlüssel deines Netzwerks lesen oder
+  ändern;
+- Netzwerk-Passwörter lesen oder ändern;
+- Funktionen für Plattform-Admins nutzen;
+- ein Netzwerk löschen; oder
+- auf Dateien von Serverhosts zugreifen, die **Your own URL** für den
+  Dateizugriff nutzen.
+
+## Destruktive Aktionen bestätigen
+
+Bevor eine destruktive Aktion ausgeführt wird, bestätigst du sie. Dazu gehören
+Löschen, Stoppen, Neustarten, Kicken, das Deaktivieren eines Serverhosts,
+Konsolenbefehle, das Umwandeln zwischen Servergruppe und persistentem Server
+sowie das Schreiben und Verschieben von Dateien.
+
+Andere Änderungen, etwa an den Einstellungen einer Servergruppe, brauchen diese
+Bestätigung nicht.
+
+In Apps, die das unterstützen, zeigt SimpleCloud eine Bestätigung mit der
+Aktion und dem Netzwerk, in dem sie läuft. Wenn du ablehnst, wird nichts
+ausgeführt.
+
+In anderen Apps führt SimpleCloud die Aktion erst aus, wenn der Assistent sie
+bestätigt. Der Assistent wird angewiesen, dich vorher im Chat zu fragen. Lies
+seine Frage also genau, bevor du zustimmst.
+
+Claude und ChatGPT können dich außerdem bitten, ein Werkzeug freizugeben, bevor
+es läuft. Erlaube ein Werkzeug nur dauerhaft, wenn es ohne Rückfrage laufen
+darf.
+
+## Beispiel-Prompts
+
+- „Liste meine SimpleCloud-Netzwerke auf und zeig mir, welche Server online
+  sind.“
+- „Warum ist der Server lobby-2 gestoppt? Prüf seine letzten Logs.“
+- „Erstelle eine Servergruppe namens bedwars mit Paper und 2 GB
+  Arbeitsspeicher.“
+- „Wie viele Spieler waren diese Woche online, und wer hat am längsten
+  gespielt?“
+- „Setze max-players in der server.properties des persistenten Servers
+  survival auf 50.“ Du bestätigst, bevor die Datei geschrieben wird.
+- „Starte jeden Server in der Gruppe lobby neu.“ Du bestätigst vor dem
+  Neustart.
+
+## Eine App trennen
+
+<Steps>
+  <Step title="Verbundene Apps öffnen">
+    Öffne
+    [Account settings > Sign-in & security > Connected apps](https://dash.simplecloud.app/redirect?target=%2F%3Faccount%3Dsecurity%26section%3Dapps).
+    Du kannst auch im Dashboard dein Kontomenü öffnen, **Account settings**
+    wählen und dann **Sign-in & security** öffnen.
+  </Step>
+
+  <Step title="App trennen">
+    Wähle unter **Connected apps** neben der App **Disconnect**.
+  </Step>
+</Steps>
+
+Die App verliert sofort den Zugriff. Um sie wieder zu nutzen, verbinde sie und
+wähle erneut **Allow**.
+
+Wenn du SimpleCloud nicht mehr nutzt, entferne es auch aus deinem Assistenten:
+den Connector in Claude oder das Plugin in ChatGPT. Führe in Claude Code
+`claude mcp logout simplecloud` und danach `claude mcp remove simplecloud` aus.
+
+## Fehlerbehebung
+
+<AccordionGroup>
+  <Accordion title="Claude kann den Connector nicht hinzufügen">
+    Wähle **OAuth** mit **Claude's OAuth client (CIMD)** als Anmeldemethode.
+    SimpleCloud unterstützt **Automatic registration (DCR)** nicht.
+
+    Bitte bei einem Team- oder Enterprise-Plan zuerst einen Owner, den
+    Connector für deine Organisation hinzuzufügen.
+  </Accordion>
+
+  <Accordion title="Die Zustimmungsseite meldet eine abgelaufene Anfrage">
+    Die Anmeldung hat zu lange gedauert. Schließe die Seite und starte die
+    Verbindung erneut in deinem Assistenten.
+  </Accordion>
+
+  <Accordion title="Ein Netzwerk fehlt">
+    Prüfe, ob du dich mit dem richtigen Konto angemeldet hast. Die
+    Zustimmungsseite zeigt es unter **Signed in as**.
+
+    Nimm offene Einladungen im Dashboard unter **Account settings > Networks**
+    an.
+
+    Um ein anderes Konto zu nutzen, öffne im Dashboard dein Kontomenü und wähle
+    **Log out**. Verbinde die App danach erneut und melde dich mit dem anderen
+    Konto an.
+  </Accordion>
+
+  <Accordion title="Der Assistent meldet fehlenden Zugriff">
+    Deine Rolle in diesem Netzwerk erlaubt die Aktion nicht. Bitte einen Owner
+    des Netzwerks, deine Rolle zu ändern, oder führe die Aktion im Dashboard
+    aus, falls du dort Zugriff hast.
+  </Accordion>
+
+  <Accordion title="Die Datei-Werkzeuge funktionieren auf einem Serverhost nicht">
+    Prüfe, ob der Serverhost online ist. Wähle unter **Settings > Server Hosts**
+    beim Serverhost **Edit** und stelle **File access** auf **SimpleCloud
+    gateway**.
+  </Accordion>
+
+  <Accordion title="Eine Aktion wurde nicht ausgeführt">
+    Wenn du die Bestätigung abgelehnt hast, wurde nichts ausgeführt. Frag
+    erneut und bestätige.
+
+    Meldet der Assistent einen Fehler von SimpleCloud, nennt er den Grund.
+    Prüfe den Server oder die Gruppe im Dashboard, behebe die Ursache und
+    versuche es erneut.
+  </Accordion>
+
+  <Accordion title="Der Assistent bittet dich, dich erneut anzumelden">
+    Du hast die App getrennt, oder ihr Zugriff ist abgelaufen. Verbinde sie
+    erneut und wähle **Allow**. Führe in Claude Code
+    `claude mcp login simplecloud` aus.
+  </Accordion>
+</AccordionGroup>
+
+Wenn das Problem bleibt, frag im
+[SimpleCloud Discord](https://discord.simplecloud.app) nach.
