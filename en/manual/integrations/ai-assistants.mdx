@@ -127,6 +127,10 @@ names your app and its website, such as Claude at claude.ai, and check the
 account under **Signed in as**. Select **Allow** to connect, or
 **Deny** to cancel.
 
+If the app runs on your computer, such as Claude Code, the page warns you that
+another program could pose as it. Select **Allow** only if you just started the
+connection yourself.
+
 <Check>
   The browser returns to your assistant. Ask it to list your networks to
   confirm the connection.
@@ -148,7 +152,7 @@ It can:
 - create a server group or persistent server, each with a new blueprint and the
   default plugins;
 - show player activity and search server logs; and
-- list, read, write, move, and delete files on a serverhost.
+- list, move, and delete files on a serverhost, and read and write text files.
 
 File tools only work on serverhosts whose **File access** is set to
 **SimpleCloud gateway**. To change it, open
@@ -167,7 +171,11 @@ The assistant cannot:
 
 Before a destructive action runs, you confirm it. Destructive actions include
 deletes, stops, restarts, kicks, deactivating a serverhost, console commands,
-and converting between a server group and a persistent server.
+converting between a server group and a persistent server, and writing or moving
+files.
+
+Other changes, such as editing a server group's settings, do not need this
+confirmation.
 
 In apps that support it, SimpleCloud shows a confirmation that names the action
 and the network it runs on. If you decline, nothing runs.
@@ -184,11 +192,10 @@ tool permanently only if you are comfortable with it running without asking.
 - "List my SimpleCloud networks and show which servers are online."
 - "Why did the server lobby-2 stop? Check its recent logs."
 - "Create a server group called bedwars with Paper and 2 GB of memory."
-- "Which players were online on survival this week?"
+- "How many players were online this week, and who played the longest?"
 - "Set max-players to 50 in server.properties for the persistent server
-  survival."
-- "Restart every server in the lobby group." The assistant asks you to confirm
-  first.
+  survival." You confirm before the file is written.
+- "Restart every server in the lobby group." You confirm before the restart.
 
 ## Disconnect an app
 

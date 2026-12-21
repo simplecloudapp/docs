@@ -130,6 +130,10 @@ deine App und ihre Website nennt, etwa Claude at claude.ai, und prüfe das Konto
 unter **Signed in as**. Wähle **Allow**, um
 die Verbindung herzustellen, oder **Deny**, um abzubrechen.
 
+Läuft die App auf deinem Computer, etwa Claude Code, warnt dich die Seite, dass
+sich ein anderes Programm als diese App ausgeben könnte. Wähle **Allow** nur,
+wenn du die Verbindung gerade selbst gestartet hast.
+
 <Check>
   Der Browser kehrt zu deinem Assistenten zurück. Bitte ihn, deine Netzwerke
   aufzulisten, um die Verbindung zu prüfen.
@@ -152,8 +156,8 @@ Er kann:
 - eine Servergruppe oder einen persistenten Server anlegen, jeweils mit einem
   neuen Blueprint und den Standard-Plugins;
 - Spieleraktivität anzeigen und Server-Logs durchsuchen; und
-- Dateien auf einem Serverhost auflisten, lesen, schreiben, verschieben und
-  löschen.
+- Dateien auf einem Serverhost auflisten, verschieben und löschen sowie
+  Textdateien lesen und schreiben.
 
 Die Datei-Werkzeuge funktionieren nur auf Serverhosts, deren **File access**
 auf **SimpleCloud gateway** steht. Um das zu ändern, öffne
@@ -174,8 +178,11 @@ Der Assistent kann nicht:
 
 Bevor eine destruktive Aktion ausgeführt wird, bestätigst du sie. Dazu gehören
 Löschen, Stoppen, Neustarten, Kicken, das Deaktivieren eines Serverhosts,
-Konsolenbefehle und das Umwandeln zwischen Servergruppe und persistentem
-Server.
+Konsolenbefehle, das Umwandeln zwischen Servergruppe und persistentem Server
+sowie das Schreiben und Verschieben von Dateien.
+
+Andere Änderungen, etwa an den Einstellungen einer Servergruppe, brauchen diese
+Bestätigung nicht.
 
 In Apps, die das unterstützen, zeigt SimpleCloud eine Bestätigung mit der
 Aktion und dem Netzwerk, in dem sie läuft. Wenn du ablehnst, wird nichts
@@ -196,11 +203,12 @@ darf.
 - „Warum ist der Server lobby-2 gestoppt? Prüf seine letzten Logs.“
 - „Erstelle eine Servergruppe namens bedwars mit Paper und 2 GB
   Arbeitsspeicher.“
-- „Welche Spieler waren diese Woche auf survival online?“
+- „Wie viele Spieler waren diese Woche online, und wer hat am längsten
+  gespielt?“
 - „Setze max-players in der server.properties des persistenten Servers
-  survival auf 50.“
-- „Starte jeden Server in der Gruppe lobby neu.“ Der Assistent bittet dich
-  vorher um Bestätigung.
+  survival auf 50.“ Du bestätigst, bevor die Datei geschrieben wird.
+- „Starte jeden Server in der Gruppe lobby neu.“ Du bestätigst vor dem
+  Neustart.
 
 ## Eine App trennen
 
