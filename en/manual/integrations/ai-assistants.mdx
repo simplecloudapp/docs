@@ -22,6 +22,11 @@ You need a SimpleCloud account that belongs to at least one network.
     These steps work on claude.ai. Connectors you add there are also available
     in the Claude desktop app.
 
+    On a Team or Enterprise plan, an owner adds the connector first. In
+    [Organization settings > Connectors](https://claude.ai/admin-settings/connectors),
+    the owner selects **Add**, hovers over **Custom**, selects **Web**, and
+    continues with step 2. Members then select **Connect** on the connector.
+
     <Steps>
       <Step title="Add a custom connector">
         Open [Connectors](https://claude.ai/customize/connectors), select
@@ -42,10 +47,6 @@ You need a SimpleCloud account that belongs to at least one network.
         [sign in to SimpleCloud](#sign-in-and-allow-access).
       </Step>
     </Steps>
-
-    On a Team or Enterprise plan, an owner adds the connector first in
-    [Organization settings > Connectors](https://claude.ai/admin-settings/connectors).
-    Members then select **Connect** on the connector.
 
     To use SimpleCloud in a chat, select **+** in the message box, open
     **Connectors**, and turn on SimpleCloud.
@@ -108,6 +109,9 @@ You need a SimpleCloud account that belongs to at least one network.
       </Step>
     </Steps>
 
+    The admin then publishes the plugin to the workspace. Each member signs in
+    to SimpleCloud the first time they use it.
+
     To use SimpleCloud in a chat, type `@` in the message box and select
     SimpleCloud.
   </Tab>
@@ -118,8 +122,9 @@ You need a SimpleCloud account that belongs to at least one network.
 When you connect, a SimpleCloud page opens. Sign in with the account you use for
 the dashboard.
 
-SimpleCloud then shows **Allow access to SimpleCloud**. Check the app's name and
-website and the account under **Signed in as**. Select **Allow** to connect, or
+SimpleCloud then shows **Allow access to SimpleCloud**. Check that the text
+names your app and its website, such as Claude at claude.ai, and check the
+account under **Signed in as**. Select **Allow** to connect, or
 **Deny** to cancel.
 
 <Check>
@@ -137,15 +142,18 @@ It can:
 
 - list your networks and look up servers, server groups, persistent servers,
   players, plugins, blueprints, serverhosts, metrics, and audit events;
-- start, stop, and change servers, server groups, and persistent servers;
+- start and stop servers, and change anything else your role can change in
+  the dashboard, such as server groups, persistent servers, plugins,
+  blueprints, environment variables, and players;
 - create a server group or persistent server, each with a new blueprint and the
   default plugins;
 - show player activity and search server logs; and
 - list, read, write, move, and delete files on a serverhost.
 
 File tools only work on serverhosts whose **File access** is set to
-**SimpleCloud gateway**. You can change this in
-[Settings > Server Hosts](https://dash.simplecloud.app/redirect?target=%2Fsettings%2Fserverhosts).
+**SimpleCloud gateway**. To change it, open
+[Settings > Server Hosts](https://dash.simplecloud.app/redirect?target=%2Fsettings%2Fserverhosts)
+and select **Edit** on the serverhost.
 
 The assistant cannot:
 
@@ -161,9 +169,12 @@ Before a destructive action runs, you confirm it. Destructive actions include
 deletes, stops, restarts, kicks, deactivating a serverhost, console commands,
 and converting between a server group and a persistent server.
 
-The confirmation names the action and the network it runs on. Depending on the
-app, it appears as a dialog or as a question in the chat. If you decline,
-nothing runs.
+In apps that support it, SimpleCloud shows a confirmation that names the action
+and the network it runs on. If you decline, nothing runs.
+
+In other apps, SimpleCloud does not run the action until the assistant confirms
+it. The assistant is told to ask you in the chat first, so read its question
+before you agree.
 
 Claude and ChatGPT can also ask you to approve a tool before it runs. Allow a
 tool permanently only if you are comfortable with it running without asking.
@@ -185,8 +196,8 @@ tool permanently only if you are comfortable with it running without asking.
   <Step title="Open your connected apps">
     Open
     [Account settings > Sign-in & security > Connected apps](https://dash.simplecloud.app/redirect?target=%2F%3Faccount%3Dsecurity%26section%3Dapps).
-    You can also open your account menu in the dashboard and select **Account
-    settings**.
+    You can also open your account menu in the dashboard, select **Account
+    settings**, and then **Sign-in & security**.
   </Step>
 
   <Step title="Disconnect the app">
@@ -197,7 +208,8 @@ tool permanently only if you are comfortable with it running without asking.
 The app loses access immediately. To use it again, connect it and select
 **Allow** again.
 
-To also remove SimpleCloud from Claude Code, run
+If you no longer use SimpleCloud, also remove it from your assistant: the
+connector in Claude or the plugin in ChatGPT. In Claude Code, run
 `claude mcp logout simplecloud` and then `claude mcp remove simplecloud`.
 
 ## Troubleshooting
@@ -221,7 +233,10 @@ To also remove SimpleCloud from Claude Code, run
     under **Signed in as**.
 
     Accept any pending invitation in the dashboard under **Account settings >
-    Networks**. To switch accounts, disconnect the app and connect it again.
+    Networks**.
+
+    To use another account, open your account menu in the dashboard and select
+    **Log out**. Then connect the app again and sign in with the other account.
   </Accordion>
 
   <Accordion title="The assistant says access is denied">
@@ -231,8 +246,9 @@ To also remove SimpleCloud from Claude Code, run
   </Accordion>
 
   <Accordion title="File tools do not work on a serverhost">
-    Check that the serverhost is online and that its **File access** is set to
-    **SimpleCloud gateway** in **Settings > Server Hosts**.
+    Check that the serverhost is online. In **Settings > Server Hosts**, select
+    **Edit** on the serverhost and set **File access** to **SimpleCloud
+    gateway**.
   </Accordion>
 
   <Accordion title="An action did not run">
