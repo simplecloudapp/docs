@@ -25,9 +25,15 @@ Verwende `/scnpcs create` für einen neuen NPC. Nutze `/scnpcs link`, wenn der N
 Du benötigst mindestens einen unterstützten Anbieter. Das NPCs-Plugin deaktiviert sich beim Start, wenn es keinen findet.
 
 <Warning>
-  NPC-Definitionen, Anbieterdaten und Weltobjekte müssen zusammenbleiben. Am einfachsten betreibst du das Plugin auf einer persistenten Lobby.
+  NPC-Definitionen, die Daten des Anbieters und die Welt gehören zusammen. Auf einem persistenten Server bleibt alles erhalten.
 
-  Für eine temporäre Servergruppe konfigurierst du die NPCs auf einem persistenten Staging-Server. Stoppe ihn sauber und kopiere anschließend die Welt, `plugins/simplecloud-npc/` und die Anbieterdaten ins Gruppen-Template. Kopiere keine laufende Welt ins Template.
+  Bei einer Servergruppe richtest du die NPCs auf einem laufenden Server der Gruppe ein, zum Beispiel auf `Lobby-1`. SimpleCloud löscht den Ordner des Servers, wenn er stoppt. Kopiere die Dateien deshalb ins Template der Gruppe, solange er noch läuft:
+
+  1. Wenn deine NPCs aus Citizens, FancyNpcs oder ZNPCsPlus kommen, führe `/citizens save`, `/fancynpcs save` oder `/npc storage save` aus. Diese Plugins speichern neue NPCs nicht sofort.
+  2. Führe in der Konsole des Servers `save-all flush` aus, damit die Welt gespeichert wird.
+  3. Kopiere die Welt, `plugins/simplecloud-npc/` und den Ordner deines NPC-Anbieters, zum Beispiel `plugins/Citizens/`, aus `running/Lobby/Lobby-1/` nach `templates/Lobby/`.
+
+  Jeder Server, der danach startet, hat deine NPCs. Mehr dazu unter [Generierte Konfiguration wiederverwenden](/de/manual/setup/templates#generierte-konfiguration-wiederverwenden).
 </Warning>
 
 ## Plugin installieren

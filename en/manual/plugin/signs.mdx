@@ -12,9 +12,14 @@ tag: 'Server'
 | Spigot        | No             |
 
 <Warning>
-  Sign registrations and their world must stay together. A persistent hub is the simplest place to run this plugin.
+  The signs are blocks in the world, and the plugin only stores their locations, so the world and the plugin's files belong together. A persistent server keeps both.
 
-  To prepare a temporary group server, configure the signs on a persistent staging server, stop it cleanly, and then copy the world and `plugins/simplecloud-signs/locations/` into the group template. Do not copy a live world into the template.
+  For a server group, set up the signs on a running server of the group, for example `Lobby-1`. SimpleCloud deletes the server's folder when it stops, so copy the files into the group's template while it's still running:
+
+  1. Run `save-all flush` in the server's console to save the world.
+  2. Copy the world and `plugins/simplecloud-signs/` from `running/Lobby/Lobby-1/` into `templates/Lobby/`.
+
+  Every server that starts afterwards has your signs. See [Reuse generated configuration](/en/manual/setup/templates#reuse-generated-configuration).
 </Warning>
 
 ## Install the plugin
