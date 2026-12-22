@@ -12,7 +12,7 @@ Du kannst die SimpleCloud-API in Minecraft-Plugins und in eigenen Apps außerhal
 | Was du entwickelst | Beispiele | Wo es läuft |
 | --- | --- | --- |
 | Minecraft-Plugin | Lobby-Auswahl, Party-System, Admin-Befehle | Auf deinen Minecraft-Servern und Proxys |
-| Eigene App | Matchmaker, Discord-Bot, eigene Skalierung | Auf jedem Rechner, der die SimpleCloud-API erreicht |
+| Eigene App | Matchmaker, Discord-Bot, eigene Skalierung | Auf jeder Maschine, die die SimpleCloud-API erreicht |
 
 Es gibt keine Module innerhalb der Cloud. Dein Code läuft eigenständig, deshalb kannst du ihn aktualisieren, ohne die Cloud neu zu starten.
 
@@ -22,6 +22,8 @@ Es gibt keine Module innerhalb der Cloud. Dein Code läuft eigenständig, deshal
 | --- | --- | --- |
 | Cloud API für Java und Kotlin | Minecraft-Plugins und eigene Apps | [In einem Plugin installieren](/de/developer/installation) oder [eine App starten](#app-außerhalb-von-minecraft-starten) |
 | REST API | Eigene Apps in jeder anderen Sprache | [REST-API-Referenz (Englisch)](/en/developer/api-reference/server-groups/list-server-groups) |
+
+REST-Anfragen senden die Netzwerk-ID im Header `X-Network-ID` und das Netzwerk-Secret im Header `X-Network-Credential`.
 
 ## App außerhalb von Minecraft starten
 
@@ -113,5 +115,7 @@ Diese Java-App verbindet sich mit deinem Netzwerk und gibt den Namen jeder Grupp
     ```
   </Step>
 </Steps>
+
+Dieses Beispiel beendet sich nach einer Anfrage. Eine App, die auf Events reagiert, muss weiterlaufen und ihren `CloudApi`-Client geöffnet lassen.
 
 Als Nächstes kannst du in derselben App [auf Events reagieren](/de/developer/api/events), [Server verwalten](/de/developer/api/servers) oder [mit Spielern arbeiten](/de/developer/api/players).

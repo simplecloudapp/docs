@@ -23,6 +23,8 @@ There are no modules inside the cloud. Your code runs on its own, so you can upd
 | Cloud API for Java and Kotlin | Minecraft plugins and your own apps | [Install it in a plugin](/en/developer/installation) or [start an app](#start-an-app-outside-minecraft) |
 | REST API | Your own apps in any other language | [REST API reference](/en/developer/api-reference/server-groups/list-server-groups) |
 
+REST requests send the network ID in the `X-Network-ID` header and the network secret in the `X-Network-Credential` header.
+
 ## Start an app outside Minecraft
 
 This Java app connects to your network and prints the name of every group. You need JDK 21 or newer and [Gradle](https://gradle.org/install/).
@@ -112,5 +114,7 @@ This Java app connects to your network and prints the name of every group. You n
     ```
   </Step>
 </Steps>
+
+This example exits after one request. An app that reacts to events must keep running and keep its `CloudApi` client open.
 
 Next, [react to events](/en/developer/api/events), [manage servers](/en/developer/api/servers), or [work with players](/en/developer/api/players) from the same app.
