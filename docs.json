@@ -90,7 +90,11 @@
             "groups": [
               {
                 "group": "Getting Started",
-                "pages": ["en/developer/overview", "en/developer/installation"]
+                "pages": [
+                  "en/developer/overview",
+                  "en/developer/extend",
+                  "en/developer/installation"
+                ]
               },
               {
                 "group": "Cloud API",
@@ -194,7 +198,11 @@
             "groups": [
               {
                 "group": "Getting Started",
-                "pages": ["de/developer/overview", "de/developer/installation"]
+                "pages": [
+                  "de/developer/overview",
+                  "de/developer/extend",
+                  "de/developer/installation"
+                ]
               },
               {
                 "group": "Cloud API",

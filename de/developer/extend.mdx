@@ -1,0 +1,126 @@
+---
+title: "SimpleCloud erweitern"
+description: "Entwickle Minecraft-Plugins oder eigene Apps, die dein SimpleCloud-Netzwerk steuern"
+---
+
+import { DependencySnippet } from "/snippets/DependencySnippet.jsx";
+
+## Wähle, was du entwickeln möchtest
+
+Du kannst die SimpleCloud-API in Minecraft-Plugins und in eigenen Apps außerhalb von Minecraft verwenden:
+
+| Was du entwickelst | Beispiele | Wo es läuft |
+| --- | --- | --- |
+| Minecraft-Plugin | Lobby-Auswahl, Party-System, Admin-Befehle | Auf deinen Minecraft-Servern und Proxys |
+| Eigene App | Matchmaker, Discord-Bot, eigene Skalierung | Auf jeder Maschine, die die SimpleCloud-API erreicht |
+
+Es gibt keine Module innerhalb der Cloud. Dein Code läuft eigenständig, deshalb kannst du ihn aktualisieren, ohne die Cloud neu zu starten.
+
+## Wähle eine API
+
+| API | Wofür | Einstieg |
+| --- | --- | --- |
+| Cloud API für Java und Kotlin | Minecraft-Plugins und eigene Apps | [In einem Plugin installieren](/de/developer/installation) oder [eine App starten](#app-außerhalb-von-minecraft-starten) |
+| REST API | Eigene Apps in jeder anderen Sprache | [REST-API-Referenz (Englisch)](/en/developer/api-reference/server-groups/list-server-groups) |
+
+REST-Anfragen senden die Netzwerk-ID im Header `X-Network-ID` und das Netzwerk-Secret im Header `X-Network-Credential`.
+
+## App außerhalb von Minecraft starten
+
+Diese Java-App läuft dauerhaft und gibt eine Zeile aus, sobald ein Server verfügbar wird. Du brauchst JDK 21 oder neuer und [Gradle](https://gradle.org/install/).
+
+<Steps>
+  <Step title="Build-Datei erstellen">
+    Erstelle ein Verzeichnis für deine App und lege darin diese `build.gradle.kts` an:
+
+    ```kotlin build.gradle.kts
+    plugins {
+        application
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    application {
+        mainClass = "com.example.MyApp"
+    }
+    ```
+  </Step>
+
+  <Step title="Cloud API hinzufügen">
+    Füge den Codeblock **Gradle (Kotlin)** in derselben Datei hinzu. Verwende `implementation` statt `compileOnly`: Außerhalb von Minecraft stellt kein Plattform-Plugin die API zur Laufzeit bereit.
+
+    <DependencySnippet
+      language="de"
+      dependencies={[
+        {
+          groupId: "app.simplecloud.api",
+          artifactId: "api",
+          type: "implementation",
+        },
+      ]}
+    />
+  </Step>
+
+  <Step title="App schreiben">
+    Erstelle einen einzigen `CloudApi`-Client, verwende ihn in der ganzen App und schließe ihn, wenn die App stoppt:
+
+    ```java src/main/java/com/example/MyApp.java
+    package com.example;
+
+    import app.simplecloud.api.CloudApi;
+    import app.simplecloud.api.server.ServerState;
+
+    public final class MyApp {
+        public static void main(String[] args) throws InterruptedException {
+            CloudApi cloudApi = CloudApi.create();
+            Runtime.getRuntime().addShutdownHook(new Thread(cloudApi::close));
+
+            cloudApi.event().server().onStateChanged(event -> {
+                if (event.getNewState() == ServerState.AVAILABLE) {
+                    System.out.println("Server " + event.getServerId() + " is available");
+                }
+            });
+
+            // Hält die App am Laufen, bis du sie stoppst
+            Thread.currentThread().join();
+        }
+    }
+    ```
+  </Step>
+
+  <Step title="Zugangsdaten setzen">
+    Eine App außerhalb von Minecraft braucht eine Netzwerk-ID und ein Netzwerk-Secret. `CloudApi.create()` liest beides aus diesen Umgebungsvariablen:
+
+    ```bash
+    export SIMPLECLOUD_NETWORK_ID="your-network-id"
+    export SIMPLECLOUD_NETWORK_SECRET="your-network-secret"
+    ```
+
+    <Warning>
+    Das Netzwerk-Secret gibt vollen Zugriff auf dein Netzwerk. Halte es deshalb geheim.
+    </Warning>
+
+    Wenn du [SimpleCloud selbst hostest](/de/manual/setup/self-hosting), setze auch die URLs deiner eigenen Plattform:
+
+    ```bash
+    export SIMPLECLOUD_CONTROLLER_URL="https://controller.example.com"
+    export SIMPLECLOUD_NATS_URL="wss://nats.example.com:443"
+    ```
+  </Step>
+
+  <Step title="App starten">
+    ```bash
+    gradle run
+    ```
+
+    Starte einen Server in deinem Netzwerk. Sobald er bereit ist, gibt die App seine ID aus:
+
+    ```text
+    Server 7c9e6679-7425-40de-944b-e07fc1f90ae7 is available
+    ```
+  </Step>
+</Steps>
+
+Als Nächstes kannst du in derselben App [auf andere Events reagieren](/de/developer/api/events), [Server verwalten](/de/developer/api/servers) oder [mit Spielern arbeiten](/de/developer/api/players).
