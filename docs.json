@@ -262,6 +262,38 @@
       "destination": "/en/manual/introduction/overview"
     },
     {
+      "source": "/concepts/serverhost/overview",
+      "destination": "/en/manual/introduction/architecture/serverhost"
+    },
+    {
+      "source": "/concepts/serverhost/template-actions",
+      "destination": "/en/manual/configuration/workflows"
+    },
+    {
+      "source": "/concepts/serverhost/workflows",
+      "destination": "/en/manual/configuration/workflows"
+    },
+    {
+      "source": "/manual/architecture/:slug*",
+      "destination": "/en/manual/introduction/architecture/:slug*"
+    },
+    {
+      "source": "/manual/guide/multi-root",
+      "destination": "/en/manual/setup/multi-root"
+    },
+    {
+      "source": "/manual/guide/self-hosted-dashboard",
+      "destination": "/en/manual/setup/self-hosting"
+    },
+    {
+      "source": "/manual/:slug*",
+      "destination": "/en/manual/:slug*"
+    },
+    {
+      "source": "/developer/:slug*",
+      "destination": "/en/developer/:slug*"
+    },
+    {
       "source": "/en/manual/plugin/server-registration",
       "destination": "/en/manual/plugin/server-connection"
     },
