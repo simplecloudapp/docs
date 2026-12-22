@@ -1,0 +1,116 @@
+---
+title: "Extend SimpleCloud"
+description: "Build Minecraft plugins or your own apps that control your SimpleCloud network"
+---
+
+import { DependencySnippet } from "/snippets/DependencySnippet.jsx";
+
+## Choose what to build
+
+You can use the SimpleCloud API in Minecraft plugins and in your own apps outside Minecraft:
+
+| What you build | Examples | Where it runs |
+| --- | --- | --- |
+| Minecraft plugin | Lobby selector, party system, admin commands | On your Minecraft servers and proxies |
+| Your own app | Matchmaker, Discord bot, custom scaling | On any machine that can reach the SimpleCloud API |
+
+There are no modules inside the cloud. Your code runs on its own, so you can update it without restarting the cloud.
+
+## Choose an API
+
+| API | Use it for | Start here |
+| --- | --- | --- |
+| Cloud API for Java and Kotlin | Minecraft plugins and your own apps | [Install it in a plugin](/en/developer/installation) or [start an app](#start-an-app-outside-minecraft) |
+| REST API | Your own apps in any other language | [REST API reference](/en/developer/api-reference/server-groups/list-server-groups) |
+
+## Start an app outside Minecraft
+
+This Java app connects to your network and prints the name of every group. You need JDK 21 or newer and [Gradle](https://gradle.org/install/).
+
+<Steps>
+  <Step title="Create the build file">
+    Create a directory for your app and add this `build.gradle.kts`:
+
+    ```kotlin build.gradle.kts
+    plugins {
+        application
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    application {
+        mainClass = "com.example.MyApp"
+    }
+    ```
+  </Step>
+
+  <Step title="Add the Cloud API">
+    Add the **Gradle (Kotlin)** snippet to the same file. Use `implementation`, not `compileOnly`: outside Minecraft, no platform plugin provides the API at runtime.
+
+    <DependencySnippet
+      dependencies={[
+        {
+          groupId: "app.simplecloud.api",
+          artifactId: "api",
+          type: "implementation",
+        },
+      ]}
+    />
+  </Step>
+
+  <Step title="Write the app">
+    ```java src/main/java/com/example/MyApp.java
+    package com.example;
+
+    import app.simplecloud.api.CloudApi;
+    import app.simplecloud.api.group.Group;
+
+    public final class MyApp {
+        public static void main(String[] args) {
+            try (CloudApi cloudApi = CloudApi.create()) {
+                for (Group group : cloudApi.group().getAllGroups().join()) {
+                    System.out.println(group.getName());
+                }
+            }
+        }
+    }
+    ```
+  </Step>
+
+  <Step title="Set the credentials">
+    An app outside Minecraft needs a network ID and a network secret. `CloudApi.create()` reads them from these environment variables:
+
+    ```bash
+    export SIMPLECLOUD_NETWORK_ID="your-network-id"
+    export SIMPLECLOUD_NETWORK_SECRET="your-network-secret"
+    ```
+
+    <Warning>
+    The network secret gives full access to your network, so keep it private.
+    </Warning>
+
+    If you [host SimpleCloud yourself](/en/manual/setup/self-hosting), also set the URLs of your own platform:
+
+    ```bash
+    export SIMPLECLOUD_CONTROLLER_URL="https://controller.example.com"
+    export SIMPLECLOUD_NATS_URL="wss://nats.example.com:443"
+    ```
+  </Step>
+
+  <Step title="Run the app">
+    ```bash
+    gradle run
+    ```
+
+    The output contains your group names, for example:
+
+    ```text
+    bedwars
+    lobby
+    ```
+  </Step>
+</Steps>
+
+Next, [react to events](/en/developer/api/events), [manage servers](/en/developer/api/servers), or [work with players](/en/developer/api/players) from the same app.
