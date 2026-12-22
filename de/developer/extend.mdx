@@ -27,7 +27,7 @@ REST-Anfragen senden die Netzwerk-ID im Header `X-Network-ID` und das Netzwerk-S
 
 ## App außerhalb von Minecraft starten
 
-Diese Java-App verbindet sich mit deinem Netzwerk und gibt den Namen jeder Gruppe aus. Du brauchst JDK 21 oder neuer und [Gradle](https://gradle.org/install/).
+Diese Java-App läuft dauerhaft und gibt eine Zeile aus, sobald ein Server verfügbar wird. Du brauchst JDK 21 oder neuer und [Gradle](https://gradle.org/install/).
 
 <Steps>
   <Step title="Build-Datei erstellen">
@@ -64,19 +64,27 @@ Diese Java-App verbindet sich mit deinem Netzwerk und gibt den Namen jeder Grupp
   </Step>
 
   <Step title="App schreiben">
+    Erstelle einen einzigen `CloudApi`-Client, verwende ihn in der ganzen App und schließe ihn, wenn die App stoppt:
+
     ```java src/main/java/com/example/MyApp.java
     package com.example;
 
     import app.simplecloud.api.CloudApi;
-    import app.simplecloud.api.group.Group;
+    import app.simplecloud.api.server.ServerState;
 
     public final class MyApp {
-        public static void main(String[] args) {
-            try (CloudApi cloudApi = CloudApi.create()) {
-                for (Group group : cloudApi.group().getAllGroups().join()) {
-                    System.out.println(group.getName());
+        public static void main(String[] args) throws InterruptedException {
+            CloudApi cloudApi = CloudApi.create();
+            Runtime.getRuntime().addShutdownHook(new Thread(cloudApi::close));
+
+            cloudApi.event().server().onStateChanged(event -> {
+                if (event.getNewState() == ServerState.AVAILABLE) {
+                    System.out.println("Server " + event.getServerId() + " is available");
                 }
-            }
+            });
+
+            // Hält die App am Laufen, bis du sie stoppst
+            Thread.currentThread().join();
         }
     }
     ```
@@ -107,15 +115,12 @@ Diese Java-App verbindet sich mit deinem Netzwerk und gibt den Namen jeder Grupp
     gradle run
     ```
 
-    Die Ausgabe enthält die Namen deiner Gruppen, zum Beispiel:
+    Starte einen Server in deinem Netzwerk. Sobald er bereit ist, gibt die App seine ID aus:
 
     ```text
-    bedwars
-    lobby
+    Server 7c9e6679-7425-40de-944b-e07fc1f90ae7 is available
     ```
   </Step>
 </Steps>
 
-Dieses Beispiel beendet sich nach einer Anfrage. Eine App, die auf Events reagiert, muss weiterlaufen und ihren `CloudApi`-Client geöffnet lassen.
-
-Als Nächstes kannst du in derselben App [auf Events reagieren](/de/developer/api/events), [Server verwalten](/de/developer/api/servers) oder [mit Spielern arbeiten](/de/developer/api/players).
+Als Nächstes kannst du in derselben App [auf andere Events reagieren](/de/developer/api/events), [Server verwalten](/de/developer/api/servers) oder [mit Spielern arbeiten](/de/developer/api/players).

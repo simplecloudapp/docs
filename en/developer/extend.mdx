@@ -27,7 +27,7 @@ REST requests send the network ID in the `X-Network-ID` header and the network s
 
 ## Start an app outside Minecraft
 
-This Java app connects to your network and prints the name of every group. You need JDK 21 or newer and [Gradle](https://gradle.org/install/).
+This Java app keeps running and prints a line whenever a server becomes available. You need JDK 21 or newer and [Gradle](https://gradle.org/install/).
 
 <Steps>
   <Step title="Create the build file">
@@ -63,19 +63,27 @@ This Java app connects to your network and prints the name of every group. You n
   </Step>
 
   <Step title="Write the app">
+    Create one `CloudApi` client, reuse it for everything your app does, and close it when the app stops:
+
     ```java src/main/java/com/example/MyApp.java
     package com.example;
 
     import app.simplecloud.api.CloudApi;
-    import app.simplecloud.api.group.Group;
+    import app.simplecloud.api.server.ServerState;
 
     public final class MyApp {
-        public static void main(String[] args) {
-            try (CloudApi cloudApi = CloudApi.create()) {
-                for (Group group : cloudApi.group().getAllGroups().join()) {
-                    System.out.println(group.getName());
+        public static void main(String[] args) throws InterruptedException {
+            CloudApi cloudApi = CloudApi.create();
+            Runtime.getRuntime().addShutdownHook(new Thread(cloudApi::close));
+
+            cloudApi.event().server().onStateChanged(event -> {
+                if (event.getNewState() == ServerState.AVAILABLE) {
+                    System.out.println("Server " + event.getServerId() + " is available");
                 }
-            }
+            });
+
+            // Keep the app running until you stop it
+            Thread.currentThread().join();
         }
     }
     ```
@@ -106,15 +114,12 @@ This Java app connects to your network and prints the name of every group. You n
     gradle run
     ```
 
-    The output contains your group names, for example:
+    Start a server in your network. When it is ready, the app prints its ID:
 
     ```text
-    bedwars
-    lobby
+    Server 7c9e6679-7425-40de-944b-e07fc1f90ae7 is available
     ```
   </Step>
 </Steps>
 
-This example exits after one request. An app that reacts to events must keep running and keep its `CloudApi` client open.
-
-Next, [react to events](/en/developer/api/events), [manage servers](/en/developer/api/servers), or [work with players](/en/developer/api/players) from the same app.
+Next, [react to other events](/en/developer/api/events), [manage servers](/en/developer/api/servers), or [work with players](/en/developer/api/players) from the same app.
