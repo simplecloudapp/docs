@@ -12,9 +12,14 @@ tag: 'Server'
 | Spigot | Nein |
 
 <Warning>
-  Schildregistrierungen und ihre Welt müssen zusammenbleiben. Am einfachsten betreibst du das Plugin auf einer persistenten Lobby.
+  Die Schilder sind Blöcke in der Welt, und das Plugin speichert nur ihre Positionen. Deshalb gehören die Welt und die Dateien des Plugins zusammen. Auf einem persistenten Server bleibt beides erhalten.
 
-  Für eine temporäre Servergruppe konfigurierst du die Schilder auf einem persistenten Staging-Server. Stoppe ihn sauber und kopiere anschließend die Welt und `plugins/simplecloud-signs/locations/` ins Gruppen-Template. Kopiere keine laufende Welt ins Template.
+  Bei einer Servergruppe richtest du die Schilder auf einem laufenden Server der Gruppe ein, zum Beispiel auf `Lobby-1`. SimpleCloud löscht den Ordner des Servers, wenn er stoppt. Kopiere die Dateien deshalb ins Template der Gruppe, solange er noch läuft:
+
+  1. Führe in der Konsole des Servers `save-all flush` aus, damit die Welt gespeichert wird.
+  2. Kopiere die Welt und `plugins/simplecloud-signs/` aus `running/Lobby/Lobby-1/` an dieselbe Stelle in `templates/Lobby/`.
+
+  Jeder Server, der danach startet, hat deine Schilder. Mehr dazu unter [Generierte Konfiguration wiederverwenden](/de/manual/setup/templates#generierte-konfiguration-wiederverwenden).
 </Warning>
 
 ## Plugin installieren
