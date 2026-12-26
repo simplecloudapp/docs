@@ -55,6 +55,10 @@ Lege nicht gleichzeitig `createBlueprint` und einen vorhandenen Blueprint oder e
 
     Beim Abgleich wird die Groß- und Kleinschreibung nicht berücksichtigt, sodass `Lobby` und `lobby` dieselbe Gruppe bezeichnen. Beim Erstellen oder Umbenennen auf eine reine Variante der Groß- und Kleinschreibung gibt die API `409 Conflict` zurück.
 
+    Der Name `persistent` ist unabhängig von der Groß- und Kleinschreibung reserviert. Beim Erstellen einer Gruppe mit diesem Namen oder beim Umbenennen darauf gibt die API `400 Bad Request` zurück. Namen, die ihn nur enthalten, etwa `persistent-1`, sind erlaubt.
+
+    Eine Gruppe, die den Namen bereits trägt, behält ihn, und du kannst ihre anderen Felder weiterhin aktualisieren.
+
     Eine Gruppe und ein persistenter Server dürfen denselben Namen haben.
   </ParamField>
 
